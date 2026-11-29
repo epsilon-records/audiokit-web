@@ -42,6 +42,7 @@
 
 import { FREE_CREDITS_PER_MONTH } from './credits';
 import { ApiError } from './errors';
+import { sampleFiles } from './studio/samples';
 import { toWireSignupSource, type SignupSource } from './signup-source';
 import type { ConsoleApi } from './api-client';
 import type {
@@ -62,7 +63,10 @@ import type {
 	NotificationPreferences,
 	Plan,
 	PlanId,
+	SampleFile,
 	Session,
+	StudioJobRequest,
+	StudioRun,
 	UsageSummary
 } from './types';
 
@@ -736,6 +740,19 @@ export function createHttpAdapter(options: HttpAdapterOptions): ConsoleApi {
 		async getApiKeys() {
 			const payload = await request<{ api_keys: WireApiKey[] }>('/v1/api-keys');
 			return payload.api_keys.map(toApiKey);
+		},
+
+		async getSampleFiles(): Promise<SampleFile[]> {
+			return sampleFiles.map((file) => ({ ...file }));
+		},
+
+		async submitStudioJob(_job: StudioJobRequest): Promise<StudioRun> {
+			// Runs go through the account's managed run key (0078 Q1), which billing builds in
+			// epsilon-billing#84. Until it is deployed there is nothing to submit with.
+			throw new HttpApiError(
+				'not-supported',
+				'Studio runs are not available yet: they need the managed run key from billing.'
+			);
 		},
 
 		async getBilling(): Promise<BillingSummary> {

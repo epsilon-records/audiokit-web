@@ -14,6 +14,9 @@
 
 import * as fixtures from './fixtures';
 import { ApiError } from './errors';
+import { mockResult } from './studio/mock-results';
+import { FALLBACK_RATES, priceOf } from './studio/pricing';
+import { sampleFiles } from './studio/samples';
 import type { ConsoleApi } from './api-client';
 import type {
 	Account,
@@ -23,7 +26,10 @@ import type {
 	MagicLinkExchange,
 	MagicLinkRequest,
 	NotificationPreferences,
-	Session
+	SampleFile,
+	Session,
+	StudioJobRequest,
+	StudioRun
 } from './types';
 import type { SignupSource } from './signup-source';
 
@@ -34,7 +40,8 @@ export type MockApiErrorCode =
 	| 'not-found'
 	| 'enterprise-contact'
 	| 'already-revoked'
-	| 'not-supported';
+	| 'not-supported'
+	| 'insufficient-credits';
 
 export class MockApiError extends ApiError {
 	constructor(code: MockApiErrorCode, message: string) {
@@ -152,6 +159,42 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ConsoleApi 
 
 		async getApiKeys() {
 			return keys.map((key) => ({ ...key }));
+		},
+
+		async getSampleFiles(): Promise<SampleFile[]> {
+			return sampleFiles.map((file) => ({ ...file }));
+		},
+
+		async submitStudioJob(job: StudioJobRequest): Promise<StudioRun> {
+			if (!/^[!-~]{1,200}$/.test(job.job_id)) {
+				throw new MockApiError('invalid-request', 'The job id is not valid.');
+			}
+			const file = sampleFiles.find((candidate) => candidate.url === job.input.url);
+			if (!file || file.sha256 !== job.input.sha256) {
+				throw new MockApiError('invalid-request', 'The mock runs on the sample files only.');
+			}
+			const price = priceOf(
+				fixtures.credits.rates ?? FALLBACK_RATES,
+				job.operation,
+				file.durationSeconds
+			);
+			// The API's 402: the balance must cover the admission cost. The mock does not spend it,
+			// so every operation can be tried in turn.
+			if (price.held > fixtures.credits.balance) {
+				throw new MockApiError(
+					'insufficient-credits',
+					'Your credits do not cover this job. Free credits renew each calendar month (UTC).'
+				);
+			}
+			return {
+				jobId: job.job_id,
+				operation: job.operation,
+				file: file.name,
+				status: 'succeeded',
+				credits: price.credits,
+				request: structuredClone(job),
+				result: mockResult(job.operation, file, job.params, job.outputs)
+			};
 		},
 
 		async getBilling() {

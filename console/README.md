@@ -55,12 +55,20 @@ and the build need no service.
 | `/auth/callback`    | Magic-link landing point; for a new account, shows its first key |
 | `/onboarding`       | First-run setup: profile, save the key, try a request            |
 | `/dashboard`        | Usage overview, recent jobs, quick start                         |
+| `/studio`           | Run a job: choose a file and an operation, see the price, run it |
 | `/usage`            | Chart, per-operation breakdown, 12-period history                |
 | `/api-keys`         | List, create (reveal once), revoke                               |
 | `/credits`          | Balance, its lots, recent movements, credit packs, low balance   |
 | `/settings`         | Profile, notifications, session, danger zone                     |
 | `/settings/billing` | Plan, payment summary, invoices                                  |
 | `/logout`           | `POST`: clears the session and returns to `/login`               |
+
+**Studio** (AudioKit 0093): `/studio` runs any operation in `contract/openapi.yaml`. Each form is
+generated from the contract (`src/lib/studio/forms.ts`), so a new operation gets one with no code
+change, and `tests/studio-forms.test.ts` fails if the forms and the contract disagree. The price
+comes from billing's `credits.rates`, with a fallback copy until billing sends it. It is on with the
+mock adapter; against a real billing service it stays off (404, no nav link) until
+`PUBLIC_STUDIO_ENABLED=true` (0096), because runs need the managed run key (epsilon-billing#84).
 
 The console's own `/pricing` plan page went with EPSILON-169 PR 2: `/pricing/` is the public
 pricing page, and `/credits` took the plan page's place in PR 3. It reads billing's

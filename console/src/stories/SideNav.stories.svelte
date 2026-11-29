@@ -18,3 +18,4 @@
 <Story name="Dashboard" parameters={at('/dashboard')} />
 <Story name="API keys" parameters={at('/api-keys')} />
 <Story name="Settings, billing tab" parameters={at('/settings/billing')} />
+<Story name="Studio" args={{ studio: true }} parameters={at('/studio')} />

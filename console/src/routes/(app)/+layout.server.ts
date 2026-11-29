@@ -3,6 +3,7 @@ import { apiFor, HttpApiError, type ConsoleApi } from '#lib/api-client';
 import { CREDITS_DEADLINE_MS } from '#lib/credits';
 import { apiVersion } from '#lib/fixtures';
 import { SESSION_COOKIE } from '#lib/session';
+import { studioEnabledFromEnv } from '#lib/studio/enabled';
 import type { Credits } from '#lib/types';
 import type { LayoutServerLoad } from './$types';
 
@@ -56,5 +57,13 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 		throw error;
 	});
 	const [account, usage, credits] = data;
-	return { account, usage, credits, apiVersion, session: locals.session };
+	return {
+		account,
+		usage,
+		credits,
+		apiVersion,
+		session: locals.session,
+		// The Studio is switched off where its runs are not ready (AudioKit 0096).
+		studio: studioEnabledFromEnv()
+	};
 };

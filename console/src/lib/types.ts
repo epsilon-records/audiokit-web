@@ -121,6 +121,15 @@ export type LowBalance = {
 };
 
 /**
+ * What each operation costs (billing's `credits.rates`, AudioKit 0078 Q3). `perTrack` is a flat
+ * cost per file; `perMinute` is charged on the audio's length, with a per-job minimum.
+ */
+export type CreditRates = {
+	perTrack: Record<string, number>;
+	perMinute: Record<string, { perMinute: number; minimum: number }>;
+};
+
+/**
  * The account's prepaid credits from billing's `GET /v1/credits` (decision 0052). The balance is
  * never negative (0072). Lots, entries and packs are always sent by billing; they are optional
  * here so a caller that only has the balance (the shell, stories) can say so.
@@ -132,6 +141,8 @@ export type Credits = {
 	packs?: CreditPackOnSale[];
 	/** Absent until billing sends `credits.low_balance` (epsilon-billing#81). */
 	lowBalance?: LowBalance;
+	/** Absent until billing sends `credits.rates` (0078 Q3); the Studio then uses its fallback copy. */
+	rates?: CreditRates;
 };
 
 export type ApiKey = {
@@ -211,4 +222,37 @@ export type MagicLinkExchange =
 
 export type ProfileUpdate = {
 	name: string;
+};
+
+/** A file the Studio can run an operation on. Uploads are a separate issue; these are samples. */
+export type SampleFile = {
+	id: string;
+	name: string;
+	durationSeconds: number;
+	sizeBytes: number;
+	sha256: string;
+	/** Where the job reads it from. */
+	url: string;
+};
+
+/** The body of `POST /v1/jobs`, as the contract's `JobRequest` (the parts the Studio sends). */
+export type StudioJobRequest = {
+	job_id: string;
+	operation: string;
+	input: { url: string; sha256: string; filename: string };
+	params?: Record<string, string | number | boolean> | null;
+	outputs?: Record<string, { url: string }>;
+};
+
+/** A finished Studio run. */
+export type StudioRun = {
+	jobId: string;
+	operation: string;
+	file: string;
+	status: 'succeeded';
+	/** Credits charged. */
+	credits: number;
+	request: StudioJobRequest;
+	/** The operation's result, as the job returns it. The mock's is illustrative. */
+	result: Record<string, unknown>;
 };

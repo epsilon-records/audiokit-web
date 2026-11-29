@@ -19,10 +19,19 @@
 		/** The current time, for the renewal date. Defaults to now; stories pin it. */
 		now?: Date;
 		apiVersion: string;
+		/** Show the Studio in the navigation. */
+		studio?: boolean;
 		children: Snippet;
 	};
 
-	let { account, credits, now = new Date(), apiVersion, children }: Props = $props();
+	let {
+		account,
+		credits,
+		now = new Date(),
+		apiVersion,
+		studio = false,
+		children
+	}: Props = $props();
 
 	let drawerOpen = $state(false);
 	afterNavigate(() => {
@@ -69,7 +78,7 @@
 		]}
 		aria-label="Console"
 	>
-		<SideNav {apiVersion} />
+		<SideNav {apiVersion} {studio} />
 	</aside>
 
 	<main

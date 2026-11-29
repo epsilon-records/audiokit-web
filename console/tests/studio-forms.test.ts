@@ -1,0 +1,237 @@
+// AudioKit 0093: every operation in the API contract can be run from the Studio. These tests
+// fail when the contract lists an operation the Studio has no form for, or a form that does not
+// follow the contract. The forms are generated, so a new operation passes by being in the contract.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+import {
+	buildOperationForm,
+	buildOperationForms,
+	contractOperations,
+	operationsNamedByRules,
+	readParams,
+	type OpenApiDoc
+} from '../src/lib/studio/forms';
+import { operationForms } from '../src/lib/studio/contract';
+import { FALLBACK_RATES, priceOf } from '../src/lib/studio/pricing';
+import { sampleFiles } from '../src/lib/studio/samples';
+import { studioEnabled } from '../src/lib/studio/enabled';
+import { createMockAdapter } from '../src/lib/mock-adapter';
+import type { StudioJobRequest } from '../src/lib/types';
+
+const doc = YAML.parse(
+	readFileSync(new URL('../../contract/openapi.yaml', import.meta.url), 'utf8')
+) as OpenApiDoc;
+const operations = contractOperations(doc);
+const byName = (name: string) => buildOperationForm(doc, name);
+
+describe('the Studio forms follow the contract', () => {
+	it('has a form for every operation the contract lists, in its order', () => {
+		expect(operations.length).toBe(12);
+		expect(buildOperationForms(doc).map((form) => form.operation)).toEqual(operations);
+		expect(operationForms.map((form) => form.operation)).toEqual(operations);
+	});
+
+	it('leaves no JobRequest rule naming an operation the contract does not list', () => {
+		for (const name of operationsNamedByRules(doc)) expect(operations).toContain(name);
+	});
+
+	it('gives every operation a summary and a mock price', () => {
+		for (const form of operationForms) {
+			expect(form.summary).not.toBe(form.operation);
+			expect(priceOf(FALLBACK_RATES, form.operation, 60).credits).toBeGreaterThan(0);
+		}
+	});
+
+	it('takes each operation’s settings and outputs from its schema', () => {
+		const fields = (name: string) => byName(name).fields.map((f) => f.name);
+		for (const name of ['probe', 'loudness', 'key', 'fingerprint']) {
+			expect(fields(name)).toEqual([]);
+			expect(byName(name).outputs).toEqual([]);
+		}
+		expect(fields('waveform')).toEqual(['points']);
+		expect(fields('tempo')).toEqual(['min_bpm', 'max_bpm']);
+		expect(fields('analyze')).toEqual(['min_bpm', 'max_bpm']);
+		expect(fields('tags')).toEqual(['embedding']);
+		expect(fields('stems')).toEqual(['model']);
+		expect(fields('preview')).toEqual([
+			'start_seconds',
+			'duration_seconds',
+			'fade_seconds',
+			'format',
+			'bitrate_kbps'
+		]);
+		expect(fields('transcode')).toEqual([
+			'format',
+			'sample_rate',
+			'channels',
+			'bit_depth',
+			'bitrate_kbps'
+		]);
+		expect(fields('normalize')[0]).toBe('target_lufs');
+
+		expect(byName('transcode').outputs).toEqual(['audio']);
+		expect(byName('stems').outputs).toEqual(['vocals', 'drums', 'bass', 'other']);
+		expect(byName('transcode').paramsRequired).toBe(true);
+		expect(byName('normalize').paramsRequired).toBe(true);
+		expect(byName('preview').paramsRequired).toBe(false);
+	});
+
+	it('reads types, ranges, defaults and allowed values from the schemas', () => {
+		const points = byName('waveform').fields[0];
+		expect(points).toMatchObject({ kind: 'integer', min: 10, max: 10000, default: 1000 });
+		const format = byName('transcode').fields.find((f) => f.name === 'format')!;
+		expect(format).toMatchObject({
+			kind: 'enum',
+			required: true,
+			options: ['wav', 'flac', 'mp3', 'aac']
+		});
+		const rate = byName('transcode').fields.find((f) => f.name === 'sample_rate')!;
+		expect(rate.options).toContain(44100);
+		const target = byName('normalize').fields.find((f) => f.name === 'target_lufs')!;
+		expect(target).toMatchObject({ kind: 'number', required: true, min: -70, max: 0 });
+		expect(byName('tags').fields[0]).toMatchObject({ kind: 'boolean', default: false });
+	});
+
+	it('builds a form for an operation added to the contract with no other change', () => {
+		const next = structuredClone(doc);
+		next.components.schemas.Operation.enum.push('denoise');
+		next.components.schemas.DenoiseParams = {
+			type: 'object',
+			required: ['strength'],
+			properties: { strength: { type: 'number', minimum: 0, maximum: 1 } }
+		};
+		next.components.schemas.JobRequest.allOf.push({
+			if: { properties: { operation: { const: 'denoise' } } },
+			then: {
+				required: ['params', 'outputs'],
+				properties: {
+					params: { $ref: '#/components/schemas/DenoiseParams' },
+					outputs: { required: ['audio'] }
+				}
+			}
+		});
+		const form = buildOperationForms(next).at(-1)!;
+		expect(form.operation).toBe('denoise');
+		expect(form.fields.map((f) => f.name)).toEqual(['strength']);
+		expect(form.outputs).toEqual(['audio']);
+	});
+});
+
+describe('reading a submitted form', () => {
+	it('leaves blank settings out, so the API default applies', () => {
+		expect(readParams(byName('preview'), {})).toEqual({ ok: true, params: null });
+		expect(readParams(byName('preview'), { duration_seconds: '45', format: 'flac' })).toEqual({
+			ok: true,
+			params: { duration_seconds: 45, format: 'flac' }
+		});
+	});
+
+	it('rejects values the schema does not allow', () => {
+		const result = readParams(byName('waveform'), { points: '5' });
+		expect(result).toEqual({ ok: false, errors: { points: 'At least 10.' } });
+		expect(readParams(byName('waveform'), { points: '12.5' })).toMatchObject({ ok: false });
+		expect(readParams(byName('transcode'), {})).toEqual({
+			ok: false,
+			errors: { format: 'Required.' }
+		});
+		expect(readParams(byName('transcode'), { format: 'ogg' })).toMatchObject({ ok: false });
+	});
+
+	it('sends only the settings the person set', () => {
+		expect(readParams(byName('tags'), { embedding: 'true' })).toEqual({
+			ok: true,
+			params: { embedding: true }
+		});
+		expect(readParams(byName('normalize'), { target_lufs: '-14', format: 'wav' })).toEqual({
+			ok: true,
+			params: { target_lufs: -14, format: 'wav' }
+		});
+	});
+});
+
+describe('pricing before the run', () => {
+	it('is billing’s arithmetic: flat per track, or per minute with a minimum', () => {
+		expect(priceOf(FALLBACK_RATES, 'probe', 192)).toMatchObject({ credits: 1, held: 1 });
+		expect(priceOf(FALLBACK_RATES, 'analyze', 192)).toMatchObject({ credits: 3, held: 3 });
+		// 192 s at 3 credits a minute is 9.6, rounded up to 10, which is also the minimum.
+		expect(priceOf(FALLBACK_RATES, 'stems', 192)).toMatchObject({ credits: 10, held: 10 });
+		expect(priceOf(FALLBACK_RATES, 'stems', 600)).toMatchObject({ credits: 30, held: 10 });
+		expect(priceOf(FALLBACK_RATES, 'transcode', 245)).toMatchObject({ credits: 5, held: 1 });
+		expect(priceOf(FALLBACK_RATES, 'transcode', 5).credits).toBe(1);
+	});
+
+	it('charges an operation with no rate one credit, as billing does', () => {
+		expect(priceOf(FALLBACK_RATES, 'denoise', 100).credits).toBe(1);
+		expect(priceOf(FALLBACK_RATES, 'constructor', 100).credits).toBe(1);
+	});
+
+	it('uses the rates billing sends over the fallback', () => {
+		const rates = { perTrack: { probe: 7 }, perMinute: {} };
+		expect(priceOf(rates, 'probe', 10).credits).toBe(7);
+	});
+});
+
+describe('every operation can be submitted against the mock', () => {
+	const mock = createMockAdapter();
+	const file = sampleFiles[0];
+
+	for (const form of operationForms) {
+		it(`runs ${form.operation} and charges what was priced`, async () => {
+			// A required setting gets its first allowed value or its range's low end.
+			const values: Record<string, string> = {};
+			for (const field of form.fields.filter((f) => f.required)) {
+				values[field.name] = String(field.options[0] ?? field.max ?? field.min ?? 'x');
+			}
+			const read = readParams(form, values);
+			expect(read.ok).toBe(true);
+			if (!read.ok) return;
+			const job: StudioJobRequest = {
+				job_id: `test-${form.operation}`,
+				operation: form.operation,
+				input: { url: file.url, sha256: file.sha256, filename: file.name },
+				...(read.params ? { params: read.params } : {}),
+				...(form.outputs.length
+					? {
+							outputs: Object.fromEntries(
+								form.outputs.map((n) => [n, { url: `https://r.example.com/${n}` }])
+							)
+						}
+					: {})
+			};
+			const run = await mock.submitStudioJob(job);
+			expect(run.status).toBe('succeeded');
+			expect(run.credits).toBe(
+				priceOf(FALLBACK_RATES, form.operation, file.durationSeconds).credits
+			);
+			expect(run.result.mock).toBe(true);
+		});
+	}
+
+	it('refuses a file that is not a sample, and a bad job id', async () => {
+		const base = {
+			operation: 'probe',
+			input: { url: file.url, sha256: file.sha256, filename: 'a' }
+		};
+		await expect(
+			mock.submitStudioJob({ ...base, job_id: 'has space', input: base.input })
+		).rejects.toMatchObject({ code: 'invalid-request' });
+		await expect(
+			mock.submitStudioJob({
+				...base,
+				job_id: 'ok',
+				input: { url: 'https://elsewhere.example.com/x.wav', sha256: file.sha256, filename: 'x' }
+			})
+		).rejects.toMatchObject({ code: 'invalid-request' });
+	});
+});
+
+describe('the Studio is switched off in production until it is ready', () => {
+	it('is on with the mock, and with a billing service only when the flag is set', () => {
+		expect(studioEnabled({ billingUrl: undefined, flag: undefined })).toBe(true);
+		expect(studioEnabled({ billingUrl: 'https://billing.example.com', flag: undefined })).toBe(
+			false
+		);
+		expect(studioEnabled({ billingUrl: 'https://billing.example.com', flag: 'true' })).toBe(true);
+	});
+});
