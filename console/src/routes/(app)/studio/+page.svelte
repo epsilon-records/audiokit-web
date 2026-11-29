@@ -12,6 +12,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
 	import { formatNumber } from '#lib/format';
+	import { billedSeconds, priceOf } from '#lib/studio/pricing';
 	import { formatDuration } from '#lib/studio/samples';
 	import type { PageProps } from './$types';
 
@@ -25,7 +26,43 @@
 	const runError = $derived(form && 'error' in form ? form.error : null);
 	const run = $derived(form && 'run' in form ? form.run : null);
 	const credits = (n: number) => `${formatNumber(n)} ${n === 1 ? 'credit' : 'credits'}`;
-	const tooExpensive = $derived(balance !== null && data.price.held > balance);
+
+	// The price follows the settings: a preview is charged on its excerpt, not on the whole file.
+	// `live` is what has been typed since the page loaded; before that, what the server last saw.
+	let live: Record<string, string> | null = $state(null);
+	$effect.pre(() => {
+		void data.form.operation;
+		live = null;
+	});
+	const current = $derived(live ?? values);
+	const price = $derived.by(() => {
+		const duration = Number(current.duration_seconds);
+		const params =
+			data.form.operation === 'preview' &&
+			current.duration_seconds?.trim() &&
+			Number.isFinite(duration)
+				? { duration_seconds: duration }
+				: null;
+		return priceOf(data.rates, data.form.operation, data.file.durationSeconds, params);
+	});
+	const billedFor = $derived(
+		billedSeconds(
+			data.form.operation,
+			data.file.durationSeconds,
+			data.form.operation === 'preview' && Number.isFinite(Number(current.duration_seconds))
+				? { duration_seconds: Number(current.duration_seconds) }
+				: null
+		)
+	);
+	const tooExpensive = $derived(balance !== null && price.held > balance);
+
+	function trackSettings(event: Event) {
+		const next: Record<string, string> = {};
+		for (const [key, value] of new FormData(event.currentTarget as HTMLFormElement)) {
+			if (key.startsWith('p_') && typeof value === 'string') next[key.slice(2)] = value;
+		}
+		live = next;
+	}
 
 	// The run form posts back to this page with the choice in the URL, so the choice survives it.
 	const runAction = $derived(
@@ -116,6 +153,8 @@
 		method="POST"
 		action={runAction}
 		class="{formStack} p-5 max-stack:p-4"
+		oninput={trackSettings}
+		onchange={trackSettings}
 		use:enhance={() =>
 			async ({ update }) =>
 				update({ reset: false })}
@@ -214,14 +253,16 @@
 
 		<div class="border-t border-border pt-4" aria-live="polite">
 			<p class="text-[15px]">
-				<strong>Price: {credits(data.price.credits)}</strong>
-				for {data.file.name} ({formatDuration(data.file.durationSeconds)}).
+				<strong>Price: {credits(price.credits)}</strong>
+				for {data.file.name} ({formatDuration(
+					data.file.durationSeconds
+				)}){#if billedFor !== data.file.durationSeconds}, charged on the {formatDuration(billedFor)} result{/if}.
 			</p>
 			<p class={faint}>
-				{data.price.rate}.
-				{#if data.price.metered}
-					{credits(data.price.held)} is held when the job starts; you are charged for the audio's length
-					when it finishes.
+				{price.rate}.
+				{#if price.metered}
+					{credits(price.held)} is held when the job starts; you are charged for the audio's length when
+					it finishes.
 				{/if}
 				{#if !data.ratesFromBilling}Rates shown are the published ones.{/if}
 				{#if balance !== null}Your balance: {credits(balance)}.{/if}
@@ -237,7 +278,7 @@
 
 		<div>
 			<Button type="submit" variant="primary" disabled={tooExpensive}>
-				Run {data.form.operation} for {credits(data.price.credits)}
+				Run {data.form.operation} for {credits(price.credits)}
 			</Button>
 		</div>
 	</form>
@@ -251,6 +292,9 @@
 			{run.operation} on {run.file}: {credits(run.credits)} charged. Job
 			<span class="font-mono">{run.jobId}</span>.
 		</p>
+		{#if run.mock}
+			<p class={faint}>The mock made up this result. The real API returns its own numbers.</p>
+		{/if}
 		<Panel label="Result" code>
 			<CodeBlock label="Result" value={JSON.stringify(run.result, null, 2)} />
 		</Panel>

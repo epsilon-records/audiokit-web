@@ -252,6 +252,8 @@ export type StudioRun = {
 	status: 'succeeded';
 	/** Credits charged. */
 	credits: number;
+	/** True when the mock adapter made the result up. Kept outside `result`, which is the API's shape. */
+	mock?: boolean;
 	request: StudioJobRequest;
 	/** The operation's result, as the job returns it. The mock's is illustrative. */
 	result: Record<string, unknown>;

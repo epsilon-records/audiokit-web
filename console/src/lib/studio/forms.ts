@@ -36,7 +36,15 @@ export type OperationForm = {
 	paramsRequired: boolean;
 	/** The outputs the operation writes, in the contract's order. */
 	outputs: string[];
+	/**
+	 * The conditional rules of the params schema (`if`/`then`/`else`, e.g. MP3 tops out at
+	 * 48000 Hz and `bit_depth` is for WAV and FLAC only), kept so combined settings can be checked.
+	 */
+	rules: ConditionalRule[];
 };
+
+/** One JSON Schema `if`/`then`/`else` of a params schema, as the contract writes it. */
+export type ConditionalRule = { if?: Schema; then?: Schema; else?: Schema };
 
 /** Follow `$ref`s and merge `allOf`, so a property reads as one schema. */
 export function resolve(doc: OpenApiDoc, schema: Schema): Schema {
@@ -71,6 +79,28 @@ function paramsSchemaOf(doc: OpenApiDoc, params: Schema): Schema | null {
 		return real ? resolve(doc, real) : null;
 	}
 	return resolve(doc, params);
+}
+
+/**
+ * The conditional rules of a params schema. `resolve` merges `allOf` and would keep only the last
+ * rule, so they are read from the schema itself: its own `if`/`then`/`else` and each `allOf` entry's.
+ */
+function conditionalRulesOf(doc: OpenApiDoc, params: Schema): ConditionalRule[] {
+	const ref = Array.isArray(params?.anyOf)
+		? params.anyOf.find((part: Schema) => part.type !== 'null')
+		: params;
+	if (!ref) return [];
+	const target =
+		typeof ref.$ref === 'string'
+			? doc.components.schemas[ref.$ref.replace('#/components/schemas/', '')]
+			: ref;
+	if (!target) return [];
+	const found: ConditionalRule[] = [];
+	if (target.if) found.push({ if: target.if, then: target.then, else: target.else });
+	for (const part of target.allOf ?? []) {
+		if (part.if) found.push({ if: part.if, then: part.then, else: part.else });
+	}
+	return found;
 }
 
 function fieldKind(schema: Schema): FieldKind {
@@ -120,17 +150,19 @@ export function operationsNamedByRules(doc: OpenApiDoc): string[] {
 /** The form of one operation. */
 export function buildOperationForm(doc: OpenApiDoc, operation: string): OperationForm {
 	const request = doc.components.schemas.JobRequest;
-	const rules: Schema[] = (request.allOf ?? []).filter((rule: Schema) =>
+	const matching: Schema[] = (request.allOf ?? []).filter((rule: Schema) =>
 		ruleCovers(rule, operation)
 	);
 
 	let params: Schema | null = null;
+	let rules: ConditionalRule[] = [];
 	let paramsRequired = false;
 	let outputs: string[] = [];
-	for (const rule of rules) {
+	for (const rule of matching) {
 		const then = rule.then ?? {};
 		if (then.properties?.params) {
 			params = paramsSchemaOf(doc, then.properties.params) ?? params;
+			rules = conditionalRulesOf(doc, then.properties.params);
 		}
 		if (Array.isArray(then.required) && then.required.includes('params')) paramsRequired = true;
 		const wanted = then.properties?.outputs?.required;
@@ -147,12 +179,71 @@ export function buildOperationForm(doc: OpenApiDoc, operation: string): Operatio
 	const line = description.split('\n').find((l) => l.trim().startsWith(`- \`${operation}\``));
 	const summary = line ? line.replace(/^\s*-\s*`[^`]+`:\s*/, '').trim() : operation;
 
-	return { operation, summary, fields, paramsRequired, outputs };
+	return { operation, summary, fields, paramsRequired, outputs, rules };
 }
 
 /** A form for every operation in the contract, in the contract's order. */
 export function buildOperationForms(doc: OpenApiDoc): OperationForm[] {
 	return contractOperations(doc).map((operation) => buildOperationForm(doc, operation));
+}
+
+/** Whether `value` satisfies a property schema's `const` or `enum`. */
+function matches(schema: Schema, value: unknown): boolean {
+	if ('const' in schema) return schema.const === value;
+	if (Array.isArray(schema.enum)) return schema.enum.includes(value);
+	return true;
+}
+
+/**
+ * Check the combined settings against the schema's conditional rules. An unset setting counts as
+ * its default when a rule's `if` looks at it, so `normalize` with no `format` is FLAC, as the API
+ * treats it. Returns the settings each broken rule names, with a message.
+ */
+export function checkRules(
+	form: OperationForm,
+	params: Record<string, string | number | boolean>
+): Record<string, string> {
+	const errors: Record<string, string> = {};
+	const effective: Record<string, unknown> = {};
+	for (const field of form.fields) {
+		if (field.default !== null) effective[field.name] = field.default;
+	}
+	Object.assign(effective, params);
+
+	const holds = (condition: Schema | undefined): boolean => {
+		if (!condition) return true;
+		for (const [name, schema] of Object.entries<Schema>(condition.properties ?? {})) {
+			if (!matches(schema, effective[name])) return false;
+		}
+		// `required` in an `if` looks at what was actually set, not at defaults.
+		return (condition.required ?? []).every((name: string) => name in params);
+	};
+
+	for (const rule of form.rules) {
+		const branch = holds(rule.if) ? rule.then : rule.else;
+		if (!branch) continue;
+		for (const name of branch.not?.required ?? []) {
+			if (name in params) errors[name] = 'Not used with the chosen format.';
+		}
+		for (const [name, schema] of Object.entries<Schema>(branch.properties ?? {})) {
+			const value = params[name];
+			if (
+				typeof value === 'number' &&
+				typeof schema.maximum === 'number' &&
+				value > schema.maximum
+			) {
+				errors[name] = `At most ${schema.maximum} with the chosen format.`;
+			}
+			if (
+				typeof value === 'number' &&
+				typeof schema.minimum === 'number' &&
+				value < schema.minimum
+			) {
+				errors[name] = `At least ${schema.minimum} with the chosen format.`;
+			}
+		}
+	}
+	return errors;
 }
 
 export type FieldValues = Record<string, string | undefined>;
@@ -201,6 +292,8 @@ export function readParams(form: OperationForm, values: FieldValues): ParamsResu
 	}
 
 	if (Object.keys(errors).length > 0) return { ok: false, errors };
+	const combined = checkRules(form, params);
+	if (Object.keys(combined).length > 0) return { ok: false, errors: combined };
 	if (Object.keys(params).length === 0 && !form.paramsRequired) return { ok: true, params: null };
 	return { ok: true, params };
 }

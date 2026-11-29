@@ -13,7 +13,8 @@ import {
 	type OpenApiDoc
 } from '../src/lib/studio/forms';
 import { operationForms } from '../src/lib/studio/contract';
-import { FALLBACK_RATES, priceOf } from '../src/lib/studio/pricing';
+import { billedSeconds, FALLBACK_RATES, priceOf } from '../src/lib/studio/pricing';
+import { mockResult } from '../src/lib/studio/mock-results';
 import { sampleFiles } from '../src/lib/studio/samples';
 import { studioEnabled } from '../src/lib/studio/enabled';
 import { createMockAdapter } from '../src/lib/mock-adapter';
@@ -204,7 +205,8 @@ describe('every operation can be submitted against the mock', () => {
 			expect(run.credits).toBe(
 				priceOf(FALLBACK_RATES, form.operation, file.durationSeconds).credits
 			);
-			expect(run.result.mock).toBe(true);
+			expect(run.mock).toBe(true);
+			expect(run.result).not.toHaveProperty('mock');
 		});
 	}
 
@@ -233,5 +235,134 @@ describe('the Studio is switched off in production until it is ready', () => {
 			false
 		);
 		expect(studioEnabled({ billingUrl: 'https://billing.example.com', flag: 'true' })).toBe(true);
+	});
+});
+
+describe('settings that depend on each other follow the schema', () => {
+	const transcode = byName('transcode');
+
+	it('keeps the contract’s conditional rules on the form', () => {
+		expect(transcode.rules.length).toBeGreaterThan(0);
+	});
+
+	it('rejects MP3 above 48000 Hz and allows it at 44100', () => {
+		expect(readParams(transcode, { format: 'mp3', sample_rate: '96000' })).toEqual({
+			ok: false,
+			errors: { sample_rate: 'At most 48000 with the chosen format.' }
+		});
+		expect(readParams(transcode, { format: 'mp3', sample_rate: '44100' })).toEqual({
+			ok: true,
+			params: { format: 'mp3', sample_rate: 44100 }
+		});
+		expect(readParams(transcode, { format: 'flac', sample_rate: '96000' }).ok).toBe(true);
+	});
+
+	it('keeps bit depth for WAV and FLAC and bitrate for MP3 and AAC', () => {
+		expect(readParams(transcode, { format: 'mp3', bit_depth: '16' })).toMatchObject({
+			ok: false,
+			errors: { bit_depth: expect.any(String) }
+		});
+		expect(readParams(transcode, { format: 'wav', bitrate_kbps: '192' })).toMatchObject({
+			ok: false,
+			errors: { bitrate_kbps: expect.any(String) }
+		});
+		expect(readParams(transcode, { format: 'aac', bitrate_kbps: '192' }).ok).toBe(true);
+	});
+
+	it('reads an unset format as its default', () => {
+		const normalize = byName('normalize');
+		// normalize defaults to FLAC, which takes a bit depth and not a bitrate.
+		expect(readParams(normalize, { target_lufs: '-14', bit_depth: '16' }).ok).toBe(true);
+		expect(readParams(normalize, { target_lufs: '-14', bitrate_kbps: '192' }).ok).toBe(false);
+		// preview defaults to MP3, which takes a bitrate.
+		expect(readParams(byName('preview'), { bitrate_kbps: '128' }).ok).toBe(true);
+		expect(readParams(byName('preview'), { format: 'wav', bitrate_kbps: '128' }).ok).toBe(false);
+	});
+});
+
+describe('a preview is priced on its excerpt', () => {
+	const seconds = 192;
+
+	it('charges the default 30 seconds, not the whole file', () => {
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds)).toMatchObject({ credits: 1, held: 1 });
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 120 }).credits).toBe(2);
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 90 }).credits).toBe(2);
+	});
+
+	it('never bills more than the file, and keeps the reservation on the input', () => {
+		const short = priceOf(FALLBACK_RATES, 'preview', 20, { duration_seconds: 120 });
+		expect(short.credits).toBe(1);
+		const price = priceOf(FALLBACK_RATES, 'preview', 600, { duration_seconds: 30 });
+		expect(price).toMatchObject({ credits: 1, reserved: 10 });
+	});
+
+	it('leaves the other operations on the input’s length', () => {
+		expect(billedSeconds('transcode', 245, { duration_seconds: 5 })).toBe(245);
+		expect(priceOf(FALLBACK_RATES, 'transcode', 245).credits).toBe(5);
+	});
+
+	it('charges a mock preview run what the form priced', async () => {
+		const mock = createMockAdapter();
+		const file = sampleFiles[0];
+		const run = await mock.submitStudioJob({
+			job_id: 'p1',
+			operation: 'preview',
+			input: { url: file.url, sha256: file.sha256, filename: file.name },
+			params: { duration_seconds: 120 },
+			outputs: { audio: { url: 'https://r.example.com/a' } }
+		});
+		expect(run.credits).toBe(2);
+		const audio = (run.result.outputs as { audio: { duration_seconds: number } }).audio;
+		expect(audio.duration_seconds).toBe(120);
+	});
+});
+
+describe('mock results have the contract’s result shapes', () => {
+	const file = sampleFiles[0];
+	const audioRequired = [
+		'format',
+		'content_type',
+		'sample_rate',
+		'channels',
+		'duration_seconds',
+		'sha256',
+		'size_bytes'
+	];
+
+	it('puts transcode, preview and normalize audio under outputs.audio with its metadata', () => {
+		for (const operation of ['transcode', 'preview', 'normalize']) {
+			const result = mockResult(
+				operation,
+				file,
+				{ format: 'mp3', target_lufs: -14 },
+				undefined
+			) as any;
+			expect(result).not.toHaveProperty('mock');
+			for (const key of audioRequired) expect(result.outputs.audio).toHaveProperty(key);
+			// Exactly one of bit depth and bitrate, by format.
+			expect('bit_depth' in result.outputs.audio).toBe(false);
+			expect(result.outputs.audio.bitrate_kbps).toBeTypeOf('number');
+		}
+		const wav = mockResult('transcode', file, { format: 'wav' }, undefined) as any;
+		expect(wav.outputs.audio.bit_depth).toBe(24);
+		expect(wav.outputs.audio).not.toHaveProperty('bitrate_kbps');
+	});
+
+	it('puts the four stems under an outputs object', () => {
+		const result = mockResult('stems', file, null, undefined) as any;
+		expect(Object.keys(result).sort()).toEqual(['model', 'outputs']);
+		expect(Object.keys(result.outputs)).toEqual(['vocals', 'drums', 'bass', 'other']);
+		for (const stem of Object.values<any>(result.outputs)) {
+			expect(stem.sha256).toMatch(/^[0-9a-f]{64}$/);
+			expect(stem.size_bytes).toBeGreaterThan(0);
+		}
+	});
+
+	it('gives every operation a result with no mock marker inside it', () => {
+		for (const form of operationForms) {
+			const result = mockResult(form.operation, file, null, undefined);
+			expect(Object.keys(result).length).toBeGreaterThan(0);
+			expect(result).not.toHaveProperty('mock');
+		}
 	});
 });

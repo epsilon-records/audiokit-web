@@ -1,4 +1,4 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { ApiError, apiFor } from '#lib/api-client';
 import { operationForms } from '#lib/studio/contract';
 import { studioEnabledFromEnv } from '#lib/studio/enabled';
@@ -38,12 +38,16 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 			price: priceOf(rates, candidate.operation, file.durationSeconds)
 		})),
 		price: priceOf(rates, form.operation, file.durationSeconds),
+		rates,
 		ratesFromBilling: credits?.rates !== undefined
 	};
 };
 
 export const actions: Actions = {
-	run: async ({ request, locals }) => {
+	run: async ({ request, locals, url }) => {
+		// Form actions do not run the layout's load, so the run action requires sign-in itself.
+		if (!locals.session)
+			redirect(303, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
 		ensureEnabled();
 		const data = await request.formData();
 		const file = sampleById(String(data.get('file') ?? ''));

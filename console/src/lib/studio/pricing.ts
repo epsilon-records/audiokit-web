@@ -25,11 +25,30 @@ export const FALLBACK_RATES: CreditRates = {
 	}
 };
 
+/** The length a job is charged on: its result's `duration_seconds`, else the input's. */
+export function billedSeconds(
+	operation: string,
+	inputSeconds: number,
+	params?: Record<string, string | number | boolean> | null
+): number {
+	if (operation === 'preview') {
+		// The excerpt, at most the file (the API moves its start earlier so it fits).
+		const asked = Number(params?.duration_seconds ?? 30);
+		return Math.min(Number.isFinite(asked) && asked > 0 ? asked : 30, inputSeconds);
+	}
+	return inputSeconds;
+}
+
 export type Price = {
 	/** Credits the job costs for this file. */
 	credits: number;
 	/** Credits held when the job starts: the flat cost, or the minimum of a per-minute operation. */
 	held: number;
+	/**
+	 * Credits held again once the worker has measured the input, before the work starts: the full
+	 * cost on the input's whole length. Not the charge for an operation that bills a shorter result.
+	 */
+	reserved: number;
 	/** The rate in words, e.g. "3 credits per minute, at least 10". */
 	rate: string;
 	metered: boolean;
@@ -40,19 +59,34 @@ function plural(n: number): string {
 }
 
 /** The price of `operation` for a file of `durationSeconds`. An operation with no rate costs 1. */
-export function priceOf(rates: CreditRates, operation: string, durationSeconds: number): Price {
+export function priceOf(
+	rates: CreditRates,
+	operation: string,
+	inputSeconds: number,
+	params?: Record<string, string | number | boolean> | null
+): Price {
 	const metered = Object.hasOwn(rates.perMinute, operation) ? rates.perMinute[operation] : null;
 	if (metered) {
-		// Thousandths of a credit, so a 0.1 s step does not drift in floating point.
-		const milli = Math.ceil((durationSeconds * metered.perMinute * 1000) / 60);
-		const credits = Math.max(metered.minimum, Math.ceil(milli / 1000));
+		const cost = (seconds: number) => {
+			// Thousandths of a credit, so a 0.1 s step does not drift in floating point.
+			const milli = Math.ceil((seconds * metered.perMinute * 1000) / 60);
+			return Math.max(metered.minimum, Math.ceil(milli / 1000));
+		};
+		const credits = cost(billedSeconds(operation, inputSeconds, params));
 		return {
 			credits,
 			held: metered.minimum,
+			reserved: cost(inputSeconds),
 			rate: `${plural(metered.perMinute)} per minute, at least ${metered.minimum.toLocaleString('en-GB')}`,
 			metered: true
 		};
 	}
 	const flat = Object.hasOwn(rates.perTrack, operation) ? rates.perTrack[operation] : 1;
-	return { credits: flat, held: flat, rate: `${plural(flat)} per track`, metered: false };
+	return {
+		credits: flat,
+		held: flat,
+		reserved: flat,
+		rate: `${plural(flat)} per track`,
+		metered: false
+	};
 }

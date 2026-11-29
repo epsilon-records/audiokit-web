@@ -176,7 +176,8 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ConsoleApi 
 			const price = priceOf(
 				fixtures.credits.rates ?? FALLBACK_RATES,
 				job.operation,
-				file.durationSeconds
+				file.durationSeconds,
+				job.params
 			);
 			// The API's 402: the balance must cover the admission cost. The mock does not spend it,
 			// so every operation can be tried in turn.
@@ -192,6 +193,7 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ConsoleApi 
 				file: file.name,
 				status: 'succeeded',
 				credits: price.credits,
+				mock: true,
 				request: structuredClone(job),
 				result: mockResult(job.operation, file, job.params, job.outputs)
 			};
