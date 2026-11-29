@@ -294,6 +294,21 @@ export function readParams(form: OperationForm, values: FieldValues): ParamsResu
 	if (Object.keys(errors).length > 0) return { ok: false, errors };
 	const combined = checkRules(form, params);
 	if (Object.keys(combined).length > 0) return { ok: false, errors: combined };
+	// A rule's `if` on a setting that was left out is true for a contract validator (an absent
+	// property satisfies `properties`), though the API applies the default. So when other settings
+	// are sent, send the defaults those rules look at, and the params read the same either way.
+	if (Object.keys(params).length > 0) {
+		for (const rule of form.rules) {
+			const looked: string[] = Object.keys(rule.if?.properties ?? {});
+			const required: string[] = rule.if?.required ?? [];
+			for (const name of looked) {
+				const field = form.fields.find((candidate) => candidate.name === name);
+				if (field && field.default !== null && !(name in params) && !required.includes(name)) {
+					params[name] = field.default as string | number | boolean;
+				}
+			}
+		}
+	}
 	if (Object.keys(params).length === 0 && !form.paramsRequired) return { ok: true, params: null };
 	return { ok: true, params };
 }

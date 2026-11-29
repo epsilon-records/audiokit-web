@@ -274,6 +274,11 @@ describe('settings that depend on each other follow the schema', () => {
 		// normalize defaults to FLAC, which takes a bit depth and not a bitrate.
 		expect(readParams(normalize, { target_lufs: '-14', bit_depth: '16' }).ok).toBe(true);
 		expect(readParams(normalize, { target_lufs: '-14', bitrate_kbps: '192' }).ok).toBe(false);
+		// ...and says so: the default format is sent, so a validator reads the rule the same way.
+		expect(readParams(normalize, { target_lufs: '-14', bit_depth: '16' })).toEqual({
+			ok: true,
+			params: { target_lufs: -14, bit_depth: 16, format: 'flac' }
+		});
 		// preview defaults to MP3, which takes a bitrate.
 		expect(readParams(byName('preview'), { bitrate_kbps: '128' }).ok).toBe(true);
 		expect(readParams(byName('preview'), { format: 'wav', bitrate_kbps: '128' }).ok).toBe(false);
