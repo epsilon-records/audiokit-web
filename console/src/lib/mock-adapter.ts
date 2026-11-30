@@ -179,6 +179,9 @@ export function createMockAdapter(options: MockAdapterOptions = {}): ConsoleApi 
 				file.durationSeconds,
 				job.params
 			);
+			if (!price) {
+				throw new MockApiError('invalid-request', 'This operation has no credit rate yet.');
+			}
 			// The API's 402: the balance must cover the admission cost. The mock does not spend it,
 			// so every operation can be tried in turn.
 			if (price.held > fixtures.credits.balance) {

@@ -2,12 +2,13 @@
  * What a job costs in credits, shown before it runs (AudioKit 0052, 0078 Q3, 0093). The rates
  * are billing's `credits.rates` from `GET /v1/credits`. Until billing sends them the Studio uses
  * `FALLBACK_RATES`, a copy of billing's table (epsilon-billing `src/services/credits.ts`), as
- * 0078 Q3 says. The arithmetic is billing's `creditsFor` and `admissionCost`.
+ * 0078 Q3 says. The arithmetic is billing's `creditsFor` and `admissionCost`. An operation that is
+ * in neither table has no price here: nothing is priced that billing does not list (0096).
  */
 import type { CreditRates } from '../types';
 
 export const FALLBACK_RATES: CreditRates = {
-	perTrack: {
+	per_track: {
 		probe: 1,
 		loudness: 1,
 		waveform: 1,
@@ -17,12 +18,13 @@ export const FALLBACK_RATES: CreditRates = {
 		tags: 1,
 		analyze: 3
 	},
-	perMinute: {
-		stems: { perMinute: 3, minimum: 10 },
-		transcode: { perMinute: 1, minimum: 1 },
-		preview: { perMinute: 1, minimum: 1 },
-		normalize: { perMinute: 1, minimum: 1 }
-	}
+	per_minute: {
+		stems: { credits_per_minute: 3, minimum_credits: 10 },
+		transcode: { credits_per_minute: 1, minimum_credits: 1 },
+		preview: { credits_per_minute: 1, minimum_credits: 1 },
+		normalize: { credits_per_minute: 1, minimum_credits: 1 }
+	},
+	default_per_track: 1
 };
 
 /** The length a job is charged on: its result's `duration_seconds`, else the input's. */
@@ -58,30 +60,34 @@ function plural(n: number): string {
 	return `${n.toLocaleString('en-GB')} ${n === 1 ? 'credit' : 'credits'}`;
 }
 
-/** The price of `operation` for a file of `durationSeconds`. An operation with no rate costs 1. */
+/**
+ * The price of `operation` for a file of `durationSeconds`, or null when billing lists no rate for
+ * it (billing would charge `default_per_track`, but that is not a price anyone has set for it).
+ */
 export function priceOf(
 	rates: CreditRates,
 	operation: string,
 	inputSeconds: number,
 	params?: Record<string, string | number | boolean> | null
-): Price {
-	const metered = Object.hasOwn(rates.perMinute, operation) ? rates.perMinute[operation] : null;
+): Price | null {
+	const metered = Object.hasOwn(rates.per_minute, operation) ? rates.per_minute[operation] : null;
 	if (metered) {
 		const cost = (seconds: number) => {
 			// Thousandths of a credit, so a 0.1 s step does not drift in floating point.
-			const milli = Math.ceil((seconds * metered.perMinute * 1000) / 60);
-			return Math.max(metered.minimum, Math.ceil(milli / 1000));
+			const milli = Math.ceil((seconds * metered.credits_per_minute * 1000) / 60);
+			return Math.max(metered.minimum_credits, Math.ceil(milli / 1000));
 		};
 		const credits = cost(billedSeconds(operation, inputSeconds, params));
 		return {
 			credits,
-			held: metered.minimum,
+			held: metered.minimum_credits,
 			reserved: cost(inputSeconds),
-			rate: `${plural(metered.perMinute)} per minute, at least ${metered.minimum.toLocaleString('en-GB')}`,
+			rate: `${plural(metered.credits_per_minute)} per minute, at least ${metered.minimum_credits.toLocaleString('en-GB')}`,
 			metered: true
 		};
 	}
-	const flat = Object.hasOwn(rates.perTrack, operation) ? rates.perTrack[operation] : 1;
+	if (!Object.hasOwn(rates.per_track, operation)) return null;
+	const flat = rates.per_track[operation];
 	return {
 		credits: flat,
 		held: flat,

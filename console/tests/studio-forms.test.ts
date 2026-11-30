@@ -40,7 +40,7 @@ describe('the Studio forms follow the contract', () => {
 	it('gives every operation a summary and a mock price', () => {
 		for (const form of operationForms) {
 			expect(form.summary).not.toBe(form.operation);
-			expect(priceOf(FALLBACK_RATES, form.operation, 60).credits).toBeGreaterThan(0);
+			expect(priceOf(FALLBACK_RATES, form.operation, 60)?.credits).toBeGreaterThan(0);
 		}
 	});
 
@@ -159,17 +159,32 @@ describe('pricing before the run', () => {
 		expect(priceOf(FALLBACK_RATES, 'stems', 192)).toMatchObject({ credits: 10, held: 10 });
 		expect(priceOf(FALLBACK_RATES, 'stems', 600)).toMatchObject({ credits: 30, held: 10 });
 		expect(priceOf(FALLBACK_RATES, 'transcode', 245)).toMatchObject({ credits: 5, held: 1 });
-		expect(priceOf(FALLBACK_RATES, 'transcode', 5).credits).toBe(1);
+		expect(priceOf(FALLBACK_RATES, 'transcode', 5)?.credits).toBe(1);
 	});
 
-	it('charges an operation with no rate one credit, as billing does', () => {
-		expect(priceOf(FALLBACK_RATES, 'denoise', 100).credits).toBe(1);
-		expect(priceOf(FALLBACK_RATES, 'constructor', 100).credits).toBe(1);
+	it('shows no price for an operation billing lists no rate for (0096)', () => {
+		// Billing would charge default_per_track, but nobody has set a rate for these.
+		for (const name of ['cleanup', 'dj_edit', 'denoise', 'constructor']) {
+			expect(priceOf(FALLBACK_RATES, name, 100), name).toBeNull();
+		}
 	});
 
 	it('uses the rates billing sends over the fallback', () => {
-		const rates = { perTrack: { probe: 7 }, perMinute: {} };
-		expect(priceOf(rates, 'probe', 10).credits).toBe(7);
+		const rates = { per_track: { probe: 7 }, per_minute: {}, default_per_track: 1 };
+		expect(priceOf(rates, 'probe', 10)?.credits).toBe(7);
+	});
+
+	it('has the fallback in billing’s shape, one rate for each contract operation', () => {
+		expect(Object.keys(FALLBACK_RATES).sort()).toEqual([
+			'default_per_track',
+			'per_minute',
+			'per_track'
+		]);
+		const priced = [
+			...Object.keys(FALLBACK_RATES.per_track),
+			...Object.keys(FALLBACK_RATES.per_minute)
+		].sort();
+		expect(priced).toEqual(operationForms.map((form) => form.operation).sort());
 	});
 });
 
@@ -203,7 +218,7 @@ describe('every operation can be submitted against the mock', () => {
 			const run = await mock.submitStudioJob(job);
 			expect(run.status).toBe('succeeded');
 			expect(run.credits).toBe(
-				priceOf(FALLBACK_RATES, form.operation, file.durationSeconds).credits
+				priceOf(FALLBACK_RATES, form.operation, file.durationSeconds)?.credits
 			);
 			expect(run.mock).toBe(true);
 			expect(run.result).not.toHaveProperty('mock');
@@ -290,20 +305,20 @@ describe('a preview is priced on its excerpt', () => {
 
 	it('charges the default 30 seconds, not the whole file', () => {
 		expect(priceOf(FALLBACK_RATES, 'preview', seconds)).toMatchObject({ credits: 1, held: 1 });
-		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 120 }).credits).toBe(2);
-		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 90 }).credits).toBe(2);
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 120 })?.credits).toBe(2);
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 90 })?.credits).toBe(2);
 	});
 
 	it('never bills more than the file, and keeps the reservation on the input', () => {
 		const short = priceOf(FALLBACK_RATES, 'preview', 20, { duration_seconds: 120 });
-		expect(short.credits).toBe(1);
+		expect(short?.credits).toBe(1);
 		const price = priceOf(FALLBACK_RATES, 'preview', 600, { duration_seconds: 30 });
 		expect(price).toMatchObject({ credits: 1, reserved: 10 });
 	});
 
 	it('leaves the other operations on the input’s length', () => {
 		expect(billedSeconds('transcode', 245, { duration_seconds: 5 })).toBe(245);
-		expect(priceOf(FALLBACK_RATES, 'transcode', 245).credits).toBe(5);
+		expect(priceOf(FALLBACK_RATES, 'transcode', 245)?.credits).toBe(5);
 	});
 
 	it('charges a mock preview run what the form priced', async () => {

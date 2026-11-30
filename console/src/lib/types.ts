@@ -121,12 +121,17 @@ export type LowBalance = {
 };
 
 /**
- * What each operation costs (billing's `credits.rates`, AudioKit 0078 Q3). `perTrack` is a flat
- * cost per file; `perMinute` is charged on the audio's length, with a per-job minimum.
+ * What each operation costs: billing's `credits.rates` on `GET /v1/credits`, with billing's own
+ * field names (AudioKit 0078 Q3; `CreditRates` in epsilon-billing `src/services/credits.ts`,
+ * epsilon-billing#84). `per_track` is a flat cost per file; `per_minute` is charged on the audio's
+ * length, metered per second and rounded up, with a per-job minimum (what is held at admission).
+ * `default_per_track` is what billing charges an operation in neither table; the Studio does not
+ * price from it (AudioKit 0096: a rate Nate has not set is shown as no price).
  */
 export type CreditRates = {
-	perTrack: Record<string, number>;
-	perMinute: Record<string, { perMinute: number; minimum: number }>;
+	per_track: Record<string, number>;
+	per_minute: Record<string, { credits_per_minute: number; minimum_credits: number }>;
+	default_per_track: number;
 };
 
 /**

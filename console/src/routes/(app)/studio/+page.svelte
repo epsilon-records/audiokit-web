@@ -54,7 +54,7 @@
 				: null
 		)
 	);
-	const tooExpensive = $derived(balance !== null && price.held > balance);
+	const tooExpensive = $derived(balance !== null && price !== null && price.held > balance);
 
 	function trackSettings(event: Event) {
 		const next: Record<string, string> = {};
@@ -136,7 +136,9 @@
 							<span class="font-mono text-[14px] font-bold">{op.operation}</span>
 							<span class="{faint} block">{op.summary}</span>
 						</span>
-						<span class="ml-auto text-[14px] whitespace-nowrap">{credits(op.price.credits)}</span>
+						<span class="ml-auto text-[14px] whitespace-nowrap">
+							{op.price ? credits(op.price.credits) : 'No price yet'}
+						</span>
 					</label>
 				</li>
 			{/each}
@@ -252,21 +254,31 @@
 		{/if}
 
 		<div class="border-t border-border pt-4" aria-live="polite">
-			<p class="text-[15px]">
-				<strong>Price: {credits(price.credits)}</strong>
-				for {data.file.name} ({formatDuration(
-					data.file.durationSeconds
-				)}){#if billedFor !== data.file.durationSeconds}, charged on the {formatDuration(billedFor)} result{/if}.
-			</p>
-			<p class={faint}>
-				{price.rate}.
-				{#if price.metered}
-					{credits(price.held)} is held when the job starts; you are charged for the audio's length when
-					it finishes.
-				{/if}
-				{#if !data.ratesFromBilling}Rates shown are the published ones.{/if}
-				{#if balance !== null}Your balance: {credits(balance)}.{/if}
-			</p>
+			{#if price}
+				<p class="text-[15px]">
+					<strong>Price: {credits(price.credits)}</strong>
+					for {data.file.name} ({formatDuration(
+						data.file.durationSeconds
+					)}){#if billedFor !== data.file.durationSeconds}, charged on the {formatDuration(
+							billedFor
+						)} result{/if}.
+				</p>
+				<p class={faint}>
+					{price.rate}.
+					{#if price.metered}
+						{credits(price.held)} is held when the job starts; you are charged for the audio's length
+						when it finishes.
+					{/if}
+					{#if !data.ratesFromBilling}Rates shown are the published ones.{/if}
+					{#if balance !== null}Your balance: {credits(balance)}.{/if}
+				</p>
+			{:else}
+				<p class="text-[15px]"><strong>No price yet.</strong></p>
+				<p class={faint}>
+					This operation has no credit rate, so it cannot be run from here.
+					{#if balance !== null}Your balance: {credits(balance)}.{/if}
+				</p>
+			{/if}
 		</div>
 
 		{#if tooExpensive}
@@ -277,8 +289,8 @@
 		{#if runError}<Alert tone="warn" role="alert">{runError}</Alert>{/if}
 
 		<div>
-			<Button type="submit" variant="primary" disabled={tooExpensive}>
-				Run {data.form.operation} for {credits(price.credits)}
+			<Button type="submit" variant="primary" disabled={tooExpensive || price === null}>
+				Run {data.form.operation}{price ? ` for ${credits(price.credits)}` : ''}
 			</Button>
 		</div>
 	</form>

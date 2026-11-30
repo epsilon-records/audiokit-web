@@ -35,6 +35,7 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		operations: operationForms.map((candidate) => ({
 			operation: candidate.operation,
 			summary: candidate.summary,
+			// Null when billing lists no rate for it: the page then shows no price.
 			price: priceOf(rates, candidate.operation, file.durationSeconds)
 		})),
 		price: priceOf(rates, form.operation, file.durationSeconds),

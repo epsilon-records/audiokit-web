@@ -54,6 +54,7 @@ import type {
 	CreditLot,
 	CreditLotSource,
 	CreditPackOnSale,
+	CreditRates,
 	Credits,
 	Job,
 	JobStatus,
@@ -153,6 +154,8 @@ type WireCredits = {
 	packs?: unknown;
 	/** epsilon-billing#81 (EPSILON-233): optional and additive. */
 	low_balance?: unknown;
+	/** epsilon-billing#84 (0078 Q3): `{ per_track, per_minute, default_per_track }`, additive. */
+	rates?: unknown;
 };
 
 type WireUsageHistory = {
@@ -416,6 +419,34 @@ function toPacks(wire: unknown): CreditPackOnSale[] {
 			}
 		];
 	});
+}
+
+/**
+ * `credits.rates` as billing sends it (epsilon-billing `creditRates()`). All or nothing: a rates
+ * object the console can't read whole is dropped, so the Studio falls back to its copy rather
+ * than pricing from half a table.
+ */
+function toRates(wire: unknown): CreditRates | undefined {
+	const rates = record(wire);
+	const perTrackWire = record(rates?.per_track);
+	const perMinuteWire = record(rates?.per_minute);
+	const fallback = finite(rates?.default_per_track);
+	if (!rates || !perTrackWire || !perMinuteWire || fallback === null) return undefined;
+	const per_track: CreditRates['per_track'] = {};
+	for (const [operation, value] of Object.entries(perTrackWire)) {
+		const credits = finite(value);
+		if (credits === null) return undefined;
+		per_track[operation] = credits;
+	}
+	const per_minute: CreditRates['per_minute'] = {};
+	for (const [operation, value] of Object.entries(perMinuteWire)) {
+		const rate = record(value);
+		const perMinute = finite(rate?.credits_per_minute);
+		const minimum = finite(rate?.minimum_credits);
+		if (perMinute === null || minimum === null) return undefined;
+		per_minute[operation] = { credits_per_minute: perMinute, minimum_credits: minimum };
+	}
+	return { per_track, per_minute, default_per_track: fallback };
 }
 
 function toLowBalance(wire: unknown): LowBalance | undefined {
@@ -724,6 +755,8 @@ export function createHttpAdapter(options: HttpAdapterOptions): ConsoleApi {
 			if (entries) credits.entries = entries;
 			const lowBalance = toLowBalance(wire.low_balance);
 			if (lowBalance) credits.lowBalance = lowBalance;
+			const rates = toRates(wire.rates);
+			if (rates) credits.rates = rates;
 			return credits;
 		},
 
