@@ -97,7 +97,7 @@
 		{#each stems as stem (stem.name)}
 			{@const url = urls[stem.name]}
 			<li
-				class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-3.5 py-2"
+				class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface text-foreground px-3.5 py-2"
 			>
 				<span class="w-20 font-mono text-[14px] font-bold">{stem.name}</span>
 				<button

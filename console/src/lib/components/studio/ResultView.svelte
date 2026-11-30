@@ -125,7 +125,7 @@
 	<div class="flex flex-col gap-2">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<pre
-			class="max-h-40 overflow-auto rounded-control border border-border bg-surface p-3 font-mono text-[13px] break-all whitespace-pre-wrap"
+			class="max-h-40 overflow-auto rounded-control border border-border bg-surface p-3 font-mono text-[13px] text-foreground break-all whitespace-pre-wrap"
 			tabindex="0">{value}</pre>
 		<div class="flex flex-wrap items-center gap-3">
 			<CopyButton {value} label="Copy fingerprint" />
@@ -180,7 +180,7 @@
 	/>
 {/snippet}
 
-<section class={section} aria-labelledby="result-view-heading">
+<section class="{section} text-foreground" aria-labelledby="result-view-heading">
 	<h3 id="result-view-heading" class={sectionTitle}>
 		{#if kind === 'analyze'}Analysis{:else}{operation}{/if}
 	</h3>

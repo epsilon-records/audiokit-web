@@ -17,7 +17,9 @@
 <ul class="flex flex-col gap-4">
 	{#each outputs as audio (audio.name)}
 		{@const url = urls[audio.name]}
-		<li class="flex flex-col gap-2 rounded-control border border-border bg-surface p-3.5">
+		<li
+			class="flex flex-col gap-2 rounded-control border border-border bg-surface text-foreground p-3.5"
+		>
 			<p class="flex flex-wrap items-baseline gap-x-3">
 				<span class="font-mono text-[14px] font-bold">{audio.name}</span>
 				<span class="text-[14px] text-muted">{describeAudio(audio)}</span>
