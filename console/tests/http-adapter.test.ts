@@ -775,6 +775,32 @@ describe('http adapter: credits', () => {
 		});
 	});
 
+	it('reads credits.rates in billing’s own field names (epsilon-billing#84)', async () => {
+		const rates = {
+			per_track: { probe: 1, analyze: 3 },
+			per_minute: {
+				stems: { credits_per_minute: 3, minimum_credits: 10 },
+				normalize: { credits_per_minute: 1, minimum_credits: 1 }
+			},
+			default_per_track: 1
+		};
+		const credits = await clientFor({ credits: { ...live, rates } }).client.getCredits();
+		expect(credits.rates).toEqual(rates);
+	});
+
+	it('drops credits.rates it cannot read whole, so the Studio uses its fallback', async () => {
+		for (const rates of [
+			null,
+			'cheap',
+			{ per_track: { probe: 1 }, per_minute: {} },
+			{ per_track: { probe: '1' }, per_minute: {}, default_per_track: 1 },
+			{ per_track: {}, per_minute: { stems: { perMinute: 3, minimum: 10 } }, default_per_track: 1 }
+		]) {
+			const credits = await clientFor({ credits: { ...live, rates } }).client.getCredits();
+			expect(credits).not.toHaveProperty('rates');
+		}
+	});
+
 	it('ignores a low-balance state it cannot read', async () => {
 		for (const low_balance of [
 			null,

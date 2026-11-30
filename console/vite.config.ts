@@ -22,6 +22,8 @@ export default defineConfig({
 			loadEnv('production', '.', 'CONTEXT').CONTEXT === 'production'
 		)
 	},
+	// The Studio reads ../contract/openapi.yaml into the server bundle (src/lib/studio/contract.ts).
+	server: { fs: { allow: ['..'] } },
 	plugins: [
 		// Tailwind v4 for the shared components (shared 0046); src/tailwind.css is its entry.
 		tailwindcss(),

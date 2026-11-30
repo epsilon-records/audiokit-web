@@ -29,7 +29,10 @@ import type {
 	MagicLinkRequest,
 	NotificationPreferences,
 	Plan,
+	SampleFile,
 	Session,
+	StudioJobRequest,
+	StudioRun,
 	UsageSummary
 } from './types';
 import type { SignupSource } from './signup-source';
@@ -55,6 +58,14 @@ export type ConsoleApi = {
 	 */
 	getCredits(signal?: AbortSignal): Promise<Credits>;
 	getApiKeys(): Promise<ApiKey[]>;
+	/** The files the Studio can run on (samples until uploads land). */
+	getSampleFiles(): Promise<SampleFile[]>;
+	/**
+	 * Run one job from the Studio (AudioKit 0093). The service uses the account's managed run key
+	 * (0078 Q1, epsilon-billing#84), so no key leaves the server. Rejects with `insufficient-credits`
+	 * when the balance does not cover the job's admission cost, as the API's `402` does.
+	 */
+	submitStudioJob(request: StudioJobRequest): Promise<StudioRun>;
 	getBilling(): Promise<BillingSummary>;
 	getNotificationPreferences(): Promise<NotificationPreferences>;
 	createBillingPortal(): Promise<string>;

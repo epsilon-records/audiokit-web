@@ -121,6 +121,20 @@ export type LowBalance = {
 };
 
 /**
+ * What each operation costs: billing's `credits.rates` on `GET /v1/credits`, with billing's own
+ * field names (AudioKit 0078 Q3; `CreditRates` in epsilon-billing `src/services/credits.ts`,
+ * epsilon-billing#84). `per_track` is a flat cost per file; `per_minute` is charged on the audio's
+ * length, metered per second and rounded up, with a per-job minimum (what is held at admission).
+ * `default_per_track` is what billing charges an operation in neither table; the Studio does not
+ * price from it (AudioKit 0096: a rate Nate has not set is shown as no price).
+ */
+export type CreditRates = {
+	per_track: Record<string, number>;
+	per_minute: Record<string, { credits_per_minute: number; minimum_credits: number }>;
+	default_per_track: number;
+};
+
+/**
  * The account's prepaid credits from billing's `GET /v1/credits` (decision 0052). The balance is
  * never negative (0072). Lots, entries and packs are always sent by billing; they are optional
  * here so a caller that only has the balance (the shell, stories) can say so.
@@ -132,6 +146,8 @@ export type Credits = {
 	packs?: CreditPackOnSale[];
 	/** Absent until billing sends `credits.low_balance` (epsilon-billing#81). */
 	lowBalance?: LowBalance;
+	/** Absent until billing sends `credits.rates` (0078 Q3); the Studio then uses its fallback copy. */
+	rates?: CreditRates;
 };
 
 export type ApiKey = {
@@ -211,4 +227,39 @@ export type MagicLinkExchange =
 
 export type ProfileUpdate = {
 	name: string;
+};
+
+/** A file the Studio can run an operation on. Uploads are a separate issue; these are samples. */
+export type SampleFile = {
+	id: string;
+	name: string;
+	durationSeconds: number;
+	sizeBytes: number;
+	sha256: string;
+	/** Where the job reads it from. */
+	url: string;
+};
+
+/** The body of `POST /v1/jobs`, as the contract's `JobRequest` (the parts the Studio sends). */
+export type StudioJobRequest = {
+	job_id: string;
+	operation: string;
+	input: { url: string; sha256: string; filename: string };
+	params?: Record<string, string | number | boolean> | null;
+	outputs?: Record<string, { url: string }>;
+};
+
+/** A finished Studio run. */
+export type StudioRun = {
+	jobId: string;
+	operation: string;
+	file: string;
+	status: 'succeeded';
+	/** Credits charged. */
+	credits: number;
+	/** True when the mock adapter made the result up. Kept outside `result`, which is the API's shape. */
+	mock?: boolean;
+	request: StudioJobRequest;
+	/** The operation's result, as the job returns it. The mock's is illustrative. */
+	result: Record<string, unknown>;
 };
