@@ -42,7 +42,9 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3 rounded-control border border-border bg-surface p-3.5">
+<div
+	class="flex flex-col gap-3 rounded-control border border-border bg-surface text-foreground p-3.5"
+>
 	<p class="text-[14px] font-bold">Compare {fileName}</p>
 	<audio bind:this={a} src={originalUrl} preload="none" onended={() => (playing = false)}></audio>
 	<audio bind:this={b} src={resultUrl} preload="none" onended={() => (playing = false)}></audio>
