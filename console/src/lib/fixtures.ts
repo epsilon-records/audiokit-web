@@ -8,6 +8,7 @@
  * committed (docs/console/component-inventory.md §10).
  */
 
+import { FALLBACK_RATES } from './studio/pricing';
 import type {
 	Account,
 	Credits,
@@ -113,6 +114,7 @@ export const recentJobs: Job[] = [
  */
 export const credits: Credits = {
 	balance: 16,
+	rates: FALLBACK_RATES,
 	lots: [
 		{
 			source: 'free_monthly',

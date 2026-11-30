@@ -2,18 +2,24 @@
 	import { page } from '$app/state';
 	import ThemeToggle from '../ThemeToggle.svelte';
 
-	type Props = { apiVersion: string };
+	type Props = {
+		apiVersion: string;
+		/** Show the Studio. Off where it is switched off (AudioKit 0096). */
+		studio?: boolean;
+	};
 
-	let { apiVersion }: Props = $props();
+	let { apiVersion, studio = false }: Props = $props();
 
-	const items = [
+	const items = $derived([
 		{ href: '/dashboard', label: 'Dashboard' },
+		// Run a job from the site (AudioKit 0093).
+		...(studio ? [{ href: '/studio', label: 'Studio' }] : []),
 		{ href: '/usage', label: 'Usage' },
 		{ href: '/api-keys', label: 'API keys' },
 		// The plan page's place (EPSILON-169 PR 3): the balance, its lots and the packs.
 		{ href: '/credits', label: 'Credits' },
 		{ href: '/settings', label: 'Settings' }
-	];
+	]);
 
 	const path = $derived(page.url.pathname);
 
