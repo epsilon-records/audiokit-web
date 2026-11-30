@@ -6,6 +6,7 @@
 	import Panel from '#lib/components/console/Panel.svelte';
 	import StatusBadge from '#lib/components/console/StatusBadge.svelte';
 	import { faint, formStack, muted, section, sectionTitle } from '#lib/components/console/classes';
+	import ResultView from '#lib/components/studio/ResultView.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -307,8 +308,10 @@
 		{#if run.mock}
 			<p class={faint}>The mock made up this result. The real API returns its own numbers.</p>
 		{/if}
-		<Panel label="Result" code>
-			<CodeBlock label="Result" value={JSON.stringify(run.result, null, 2)} />
+		<ResultView operation={run.operation} result={run.result} fileName={run.file} />
+		<h3 class={sectionTitle}>Raw result</h3>
+		<Panel label="Raw result" code>
+			<CodeBlock label="Raw result" value={JSON.stringify(run.result, null, 2)} />
 		</Panel>
 		<Panel label="Request sent" code>
 			<CodeBlock label="Request sent" value={JSON.stringify(run.request, null, 2)} />
