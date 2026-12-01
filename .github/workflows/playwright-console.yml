@@ -33,7 +33,9 @@ jobs:
       - run: npm ci
       # Kept isolated from the production console dependency tree until the
       # Playwright dependency is added with a reviewed lockfile update.
-      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      # --legacy-peer-deps: without the lockfile npm re-resolves peers and fails on
+      # @storybook/svelte 11 (released 1 Dec), which the locked storybook 10 rejects.
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.58.2
       - run: npx playwright test
       - name: Upload browser failure evidence
         if: failure()
