@@ -1,7 +1,7 @@
 // The Studio's run action requires a signed-in session of its own: form actions do not run the
 // (app) layout's load, so the layout's redirect does not cover them.
 import { isRedirect } from '@sveltejs/kit';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actions } from '../src/routes/(app)/studio/+page.server';
 
 function event(session: { email: string; issuedAt: string } | null) {
@@ -14,6 +14,14 @@ function event(session: { email: string; issuedAt: string } | null) {
 }
 
 describe('the Studio run action', () => {
+	beforeEach(() => {
+		// An empty value counts as unset, so the action always uses the mock adapter.
+		vi.stubEnv('PUBLIC_BILLING_API_URL', '');
+	});
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
 	it('redirects to sign-in, with the way back, when there is no session', async () => {
 		let outcome: unknown;
 		try {

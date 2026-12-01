@@ -309,6 +309,18 @@ describe('a preview is priced on its excerpt', () => {
 		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 90 })?.credits).toBe(2);
 	});
 
+	it('prices from the excerpt while the reservation stays on the whole input', () => {
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds)).toMatchObject({
+			credits: 1,
+			held: 1,
+			reserved: 4
+		});
+		expect(priceOf(FALLBACK_RATES, 'preview', seconds, { duration_seconds: 120 })).toMatchObject({
+			credits: 2,
+			reserved: 4
+		});
+	});
+
 	it('never bills more than the file, and keeps the reservation on the input', () => {
 		const short = priceOf(FALLBACK_RATES, 'preview', 20, { duration_seconds: 120 });
 		expect(short?.credits).toBe(1);

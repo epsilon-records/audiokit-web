@@ -15,6 +15,26 @@
 	let a: HTMLAudioElement | undefined = $state();
 	let b: HTMLAudioElement | undefined = $state();
 	let playing = $state(false);
+	let failed = $state(false);
+	/** Counts playback attempts, so a late result of an earlier one is ignored. */
+	let attempt = 0;
+
+	/** Start `el`; show Pause only if it did start, and say so if it could not. */
+	async function start(el: HTMLAudioElement) {
+		const mine = ++attempt;
+		try {
+			await el.play();
+			if (mine === attempt) {
+				playing = true;
+				failed = false;
+			}
+		} catch {
+			if (mine === attempt) {
+				playing = false;
+				failed = true;
+			}
+		}
+	}
 
 	/** Switch side at the same position, so the two can be compared on the same bar. */
 	function choose(next: 'a' | 'b') {
@@ -24,7 +44,7 @@
 		if (from && to) {
 			to.currentTime = from.currentTime;
 			from.pause();
-			if (playing) void to.play();
+			if (playing) void start(to);
 		}
 		side = next;
 	}
@@ -33,9 +53,9 @@
 		const el = side === 'a' ? a : b;
 		if (!el) return;
 		if (el.paused) {
-			void el.play();
-			playing = true;
+			void start(el);
 		} else {
+			attempt++;
 			el.pause();
 			playing = false;
 		}
@@ -76,5 +96,10 @@
 			</button>
 		</div>
 	</div>
+	{#if failed}
+		<p role="alert" class="text-[13px] text-destructive">
+			This browser could not play that version. Press Play to try again.
+		</p>
+	{/if}
 	<p class={faint}>Switching keeps the playing position.</p>
 </div>
