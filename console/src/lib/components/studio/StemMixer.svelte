@@ -28,19 +28,31 @@
 		}
 	});
 
-	function toggle() {
-		const elements = stems.map((stem) => players[stem.name]).filter((el) => el !== undefined);
+	let failedStem = $state<string | null>(null);
+
+	async function toggle() {
+		const entries = stems.flatMap((stem) => {
+			const el = players[stem.name];
+			return el ? [{ name: stem.name, el }] : [];
+		});
 		if (playing) {
-			for (const el of elements) el.pause();
+			for (const { el } of entries) el.pause();
 			playing = false;
 			return;
 		}
 		// Line the stems up on the first one's position before they start together.
-		const at = elements[0]?.currentTime ?? 0;
-		for (const el of elements) {
-			el.currentTime = at;
-			void el.play();
+		const at = entries[0]?.el.currentTime ?? 0;
+		for (const { el } of entries) el.currentTime = at;
+		const results = await Promise.allSettled(entries.map(({ el }) => el.play()));
+		const bad = results.findIndex((result) => result.status === 'rejected');
+		if (bad !== -1) {
+			// Do not leave an incomplete mix playing: stop the stems that did start.
+			for (const { el } of entries) el.pause();
+			failedStem = entries[bad].name;
+			playing = false;
+			return;
 		}
+		failedStem = null;
 		playing = true;
 	}
 
@@ -93,6 +105,11 @@
 			Download all
 		</button>
 	</div>
+	{#if failedStem}
+		<p role="alert" class="text-[13px] text-destructive">
+			The {failedStem} stem could not play, so nothing was started. Press Play all to try again.
+		</p>
+	{/if}
 	<ul class="flex flex-col gap-2">
 		{#each stems as stem (stem.name)}
 			{@const url = urls[stem.name]}

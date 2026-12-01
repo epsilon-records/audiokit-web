@@ -85,3 +85,20 @@ describe('a result the view cannot read whole', () => {
 		expect(audioOutputsOf({})).toBeNull();
 	});
 });
+
+describe('a mock preview stays inside the file', () => {
+	const startOf = (params: Record<string, number>) =>
+		(resultOf('preview', params) as { outputs: { audio: { start_seconds: number } } }).outputs.audio
+			.start_seconds;
+
+	it('moves a start that would run past the end earlier', () => {
+		expect(file.durationSeconds).toBe(192);
+		expect(startOf({ start_seconds: 190, duration_seconds: 120 })).toBe(72);
+		expect(startOf({ start_seconds: 190, duration_seconds: 500 })).toBe(0);
+	});
+
+	it('keeps a start that already fits', () => {
+		expect(startOf({ start_seconds: 40, duration_seconds: 120 })).toBe(40);
+		expect(startOf({ start_seconds: 162, duration_seconds: 30 })).toBe(162);
+	});
+});

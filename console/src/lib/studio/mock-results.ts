@@ -97,6 +97,13 @@ function audioOutput(
 	};
 }
 
+/** The excerpt's start: the asked one, else a third in, never later than `duration - seconds`. */
+export function previewStart(asked: unknown, duration: number, seconds: number): number {
+	const latest = Math.max(0, duration - seconds);
+	const wanted = Number(asked ?? duration / 3);
+	return Math.min(Number.isFinite(wanted) ? Math.max(0, wanted) : 0, latest);
+}
+
 export function mockResult(
 	operation: string,
 	file: SampleFile,
@@ -134,10 +141,8 @@ export function mockResult(
 				outputs: {
 					audio: {
 						...audioOutput(seed, params, seconds, 'mp3', { mp3: 192, aac: 192 }),
-						start_seconds: Number(
-							params?.start_seconds ??
-								Math.min(file.durationSeconds / 3, file.durationSeconds - seconds)
-						),
+						// The API moves a start that would run past the end earlier; one that fits stays.
+						start_seconds: previewStart(params?.start_seconds, file.durationSeconds, seconds),
 						fade_seconds: Number(params?.fade_seconds ?? 1)
 					}
 				}
