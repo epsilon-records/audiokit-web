@@ -249,8 +249,8 @@
 
 		{#if data.form.outputs.length > 0}
 			<p class={faint}>
-				Writes {data.form.outputs.join(', ')}. The Studio holds the files for you; downloads come
-				with the result views.
+				Writes {data.form.outputs.join(', ')}. This version shows mock metadata and does not store
+				downloadable files.
 			</p>
 		{/if}
 
@@ -269,6 +269,9 @@
 					{#if price.metered}
 						{credits(price.held)} is held when the job starts; you are charged for the audio's length
 						when it finishes.
+						{#if data.form.operation === 'preview'}Without JavaScript this price follows the
+							settings as last loaded, so it can differ from the charge until you reload the page
+							with new settings.{/if}
 					{/if}
 					{#if !data.ratesFromBilling}Rates shown are the published ones.{/if}
 					{#if balance !== null}Your balance: {credits(balance)}.{/if}
