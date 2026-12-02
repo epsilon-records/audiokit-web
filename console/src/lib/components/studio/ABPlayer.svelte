@@ -15,6 +15,8 @@
 	let a: HTMLAudioElement | undefined = $state();
 	let b: HTMLAudioElement | undefined = $state();
 	let playing = $state(false);
+	/** What the listener asked for: set at Play, kept while a side is still loading, cleared at Pause. */
+	let wantPlaying = false;
 	let failed = $state(false);
 	/** Counts playback attempts, so a late result of an earlier one is ignored. */
 	let attempt = 0;
@@ -31,6 +33,7 @@
 		} catch {
 			if (mine === attempt) {
 				playing = false;
+				wantPlaying = false;
 				failed = true;
 			}
 		}
@@ -44,18 +47,25 @@
 		if (from && to) {
 			to.currentTime = from.currentTime;
 			from.pause();
-			if (playing) void start(to);
+			if (wantPlaying) void start(to);
 		}
 		side = next;
+	}
+
+	function ended() {
+		playing = false;
+		wantPlaying = false;
 	}
 
 	function toggle() {
 		const el = side === 'a' ? a : b;
 		if (!el) return;
 		if (el.paused) {
+			wantPlaying = true;
 			void start(el);
 		} else {
 			attempt++;
+			wantPlaying = false;
 			el.pause();
 			playing = false;
 		}
@@ -66,8 +76,8 @@
 	class="flex flex-col gap-3 rounded-control border border-border bg-surface text-foreground p-3.5"
 >
 	<p class="text-[14px] font-bold">Compare {fileName}</p>
-	<audio bind:this={a} src={originalUrl} preload="none" onended={() => (playing = false)}></audio>
-	<audio bind:this={b} src={resultUrl} preload="none" onended={() => (playing = false)}></audio>
+	<audio bind:this={a} src={originalUrl} preload="none" onended={ended}></audio>
+	<audio bind:this={b} src={resultUrl} preload="none" onended={ended}></audio>
 	<div class="flex flex-wrap items-center gap-3">
 		<button
 			type="button"
