@@ -29,26 +29,45 @@
 	});
 
 	let failedStem = $state<string | null>(null);
+	/** True from the click on Play all until every stem has started or one has failed. */
+	let pending = $state(false);
+	/** Counts start attempts, so a click that cancels one makes its late results count for nothing. */
+	let batch = 0;
 
 	async function toggle() {
 		const entries = stems.flatMap((stem) => {
 			const el = players[stem.name];
 			return el ? [{ name: stem.name, el }] : [];
 		});
-		if (playing) {
+		// A click while playing pauses; a click while the stems are still loading cancels the start.
+		if (playing || pending) {
+			batch++;
+			pending = false;
 			for (const { el } of entries) el.pause();
 			playing = false;
 			return;
 		}
+		const mine = ++batch;
+		pending = true;
 		// Line the stems up on the first one's position before they start together.
 		const at = entries[0]?.el.currentTime ?? 0;
 		for (const { el } of entries) el.currentTime = at;
-		const results = await Promise.allSettled(entries.map(({ el }) => el.play()));
-		const bad = results.findIndex((result) => result.status === 'rejected');
-		if (bad !== -1) {
-			// Do not leave an incomplete mix playing: stop the stems that did start.
-			for (const { el } of entries) el.pause();
-			failedStem = entries[bad].name;
+		let bad: string | null = null;
+		await Promise.all(
+			entries.map(({ name, el }) =>
+				el.play().catch(() => {
+					// The first refusal stops the whole batch at once: no incomplete mix keeps playing.
+					if (mine === batch && bad === null) {
+						bad = name;
+						for (const entry of entries) entry.el.pause();
+					}
+				}),
+			),
+		);
+		if (mine !== batch) return;
+		pending = false;
+		if (bad !== null) {
+			failedStem = bad;
 			playing = false;
 			return;
 		}
@@ -86,7 +105,7 @@
 			onclick={toggle}
 			class="min-h-11 rounded-control border border-input px-4 text-[14px] enabled:hover:border-accent disabled:opacity-60"
 		>
-			{playing ? 'Pause all' : 'Play all'}
+			{playing ? 'Pause all' : pending ? 'Loading, press to cancel' : 'Play all'}
 		</button>
 		<button
 			type="button"
