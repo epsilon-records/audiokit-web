@@ -52,7 +52,9 @@
 		side = next;
 	}
 
-	function ended() {
+	/** Only the side being heard ends playback: a queued `ended` from the side just left must not clear what `choose()` started on the other. */
+	function ended(which: 'a' | 'b') {
+		if (which !== side) return;
 		playing = false;
 		wantPlaying = false;
 	}
@@ -76,8 +78,8 @@
 	class="flex flex-col gap-3 rounded-control border border-border bg-surface text-foreground p-3.5"
 >
 	<p class="text-[14px] font-bold">Compare {fileName}</p>
-	<audio bind:this={a} src={originalUrl} preload="none" onended={ended}></audio>
-	<audio bind:this={b} src={resultUrl} preload="none" onended={ended}></audio>
+	<audio bind:this={a} src={originalUrl} preload="none" onended={() => ended('a')}></audio>
+	<audio bind:this={b} src={resultUrl} preload="none" onended={() => ended('b')}></audio>
 	<div class="flex flex-wrap items-center gap-3">
 		<button
 			type="button"
