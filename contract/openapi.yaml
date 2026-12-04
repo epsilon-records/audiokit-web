@@ -139,7 +139,9 @@ paths:
         the input, before the work starts; if the credits don't cover it the job fails with
         `insufficient_credits` and nothing is charged. It is charged when it finishes on the
         audio's length, never more than it held: the result's `duration_seconds`, or else the
-        input's measured length. A job that fails, is canceled or times out is not charged.
+        input's measured length. A job that fails, is canceled or times out is not charged. A job
+        whose results were delivered is charged even if a cancel arrived late: a cancel is free
+        only when it comes before any result is delivered.
 
         Resubmitting a `job_id` returns that job as it stands without asking billing again;
         a refused one is answered with the same `402`, so after topping up submit the job
@@ -455,7 +457,9 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
         "202":
-          description: The job is running and has been asked to stop. A `job.canceled` webhook follows.
+          description: |
+            The job is running and has been asked to stop. A `job.canceled` webhook follows,
+            unless its results were delivered first: then it finishes as `succeeded` and is charged.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
