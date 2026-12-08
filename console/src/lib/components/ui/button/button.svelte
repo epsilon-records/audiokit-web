@@ -2,20 +2,21 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import { tv, type VariantProps } from 'tailwind-variants';
 
-	/** Mirrors the console's `.btn` look (44 px touch target, 6 px corners, Space Grotesk 600) so pages can move over one by one. */
+	/** The button of the neobrutalism look (shared 0114): 44 px touch target, 5 px corners, a 2 px border and a hard shadow the button moves into on hover. */
 	export const buttonVariants = tv({
-		base: 'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control border font-sans font-semibold whitespace-nowrap no-underline transition-colors outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
+		base: 'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control border-2 font-sans font-semibold whitespace-nowrap no-underline transition-[translate,box-shadow,background-color,color] duration-100 outline-hidden motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
 		variants: {
 			variant: {
 				/** The secondary button (the old `.btn-ghost`): a --line-control border at 3:1. */
 				default:
-					'border-border-strong bg-transparent text-foreground hover:border-accent hover:text-accent',
+					'border-border-strong bg-surface text-foreground hover:text-foreground shadow-hard hover:translate-x-[var(--shadow-x)] hover:translate-y-[var(--shadow-y)] hover:shadow-none disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-hard aria-disabled:translate-x-0 aria-disabled:translate-y-0 aria-disabled:shadow-hard',
 				primary:
-					'border-transparent bg-accent text-on-accent hover:bg-accent-hover hover:text-on-accent',
-				danger: 'border-warn bg-transparent text-warn hover:bg-warn/12 hover:text-warn',
-				ghost: 'border-transparent bg-transparent font-medium text-muted hover:text-accent',
+					'border-border bg-accent text-on-accent hover:text-on-accent shadow-hard hover:translate-x-[var(--shadow-x)] hover:translate-y-[var(--shadow-y)] hover:shadow-none disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-hard aria-disabled:translate-x-0 aria-disabled:translate-y-0 aria-disabled:shadow-hard',
+				danger:
+					'border-warn bg-surface text-warn hover:text-warn shadow-hard hover:translate-x-[var(--shadow-x)] hover:translate-y-[var(--shadow-y)] hover:shadow-none disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-hard aria-disabled:translate-x-0 aria-disabled:translate-y-0 aria-disabled:shadow-hard',
+				ghost: 'border-transparent bg-transparent font-medium text-muted hover:text-foreground',
 				/** Inline text action: no box, no touch-target padding. */
-				link: 'border-0 bg-transparent font-normal text-accent underline underline-offset-3 hover:text-accent-hover'
+				link: 'border-0 bg-transparent font-medium text-foreground underline decoration-2 underline-offset-3 hover:text-foreground'
 			},
 			size: {
 				default: 'min-h-11 px-[18px] text-[15px]',

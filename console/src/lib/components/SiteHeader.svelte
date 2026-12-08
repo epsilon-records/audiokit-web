@@ -83,8 +83,8 @@
 
 <style>
 	.site-header {
-		border-bottom: 1px solid var(--line);
-		background: var(--bg);
+		border-bottom: var(--border-width) solid var(--line);
+		background: var(--panel);
 	}
 	.site-nav {
 		max-width: 1200px;
@@ -107,10 +107,16 @@
 	}
 	.site-brand:hover {
 		color: var(--text);
+		text-decoration: none;
 	}
+	/* The mark is black on an amber tile: the accent is a fill, never ink (shared 0114). */
 	.site-brand-mark {
-		color: var(--accent);
 		display: inline-flex;
+		padding: 3px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		border: var(--border-width) solid var(--line);
+		border-radius: var(--radius-sm);
 	}
 	.site-nav-links {
 		display: flex;
@@ -132,11 +138,14 @@
 		border-bottom: 2px solid transparent;
 	}
 	.site-nav-links ul a:hover {
-		color: var(--accent);
+		color: var(--text);
+		text-decoration: none;
+		border-bottom-color: var(--text);
 	}
 	.site-nav-links ul a[aria-current='page'] {
 		color: var(--text);
-		border-bottom-color: var(--accent);
+		font-weight: 700;
+		border-bottom-color: var(--text);
 	}
 	.site-nav-actions {
 		display: flex;
@@ -190,10 +199,10 @@
 		}
 		:global(html[data-js]) .site-nav-links ul a {
 			width: 100%;
-			border-bottom: 1px solid var(--line);
+			border-bottom: var(--border-width) solid var(--line);
 		}
 		:global(html[data-js]) .site-nav-links ul a[aria-current='page'] {
-			border-bottom-color: var(--accent);
+			border-bottom-color: var(--line);
 		}
 	}
 </style>

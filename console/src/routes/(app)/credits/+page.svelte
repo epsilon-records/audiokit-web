@@ -142,7 +142,7 @@
 	<p class={muted}>1 credit is $0.01. Your Free plan adds 100 credits each calendar month.</p>
 	<ul class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-stack:grid-cols-1">
 		{#each CREDIT_PACKS as pack (pack.pack)}
-			<li class="flex flex-col gap-2 rounded-card border border-border bg-surface px-[18px] py-4">
+			<li class="flex flex-col gap-2 rounded-card border-2 border-border bg-surface px-[18px] py-4">
 				<p class="font-mono text-[22px] leading-tight text-foreground">
 					{formatNumber(pack.credits)} credits
 				</p>

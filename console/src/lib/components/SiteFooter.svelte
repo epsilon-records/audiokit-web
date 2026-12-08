@@ -32,7 +32,8 @@
 
 <style>
 	.site-footer {
-		border-top: 1px solid var(--line);
+		border-top: var(--border-width) solid var(--line);
+		background: var(--panel);
 	}
 	.site-footer-inner {
 		max-width: 1200px;

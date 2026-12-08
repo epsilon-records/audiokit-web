@@ -37,7 +37,7 @@
 <svelte:element
 	this={as}
 	class={cn(
-		'overflow-hidden rounded-card border border-border bg-surface text-foreground',
+		'overflow-hidden rounded-card border-2 border-border bg-surface text-foreground shadow-hard',
 		code && 'dark-island',
 		className
 	)}
@@ -45,7 +45,7 @@
 >
 	{#if label || bar}
 		<div
-			class="flex min-h-11 items-center justify-between gap-3 border-b border-border py-1 pr-1 pl-4 font-mono text-[12px] text-faint"
+			class="flex min-h-11 items-center justify-between gap-3 border-b-2 border-border py-1 pr-1 pl-4 font-mono text-[12px] text-faint"
 		>
 			<span id={labelId} class="min-w-0 truncate">{label}</span>
 			{#if bar}{@render bar()}{/if}

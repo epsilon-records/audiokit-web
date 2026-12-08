@@ -11,13 +11,13 @@
 	text-decoration: none;
 }
 .site a:hover {
-	color: var(--accent);
+	color: var(--text);
 }
 .site a:focus-visible,
 .site button:focus-visible,
 .site input:focus-visible,
 .site summary:focus-visible {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus-color);
 	outline-offset: 3px;
 	border-radius: 2px;
 }
@@ -98,7 +98,7 @@
 	border-radius: var(--radius-sm);
 	font-weight: 600;
 	font-size: 15px;
-	border: 1px solid transparent;
+	border: var(--border-width) solid transparent;
 	cursor: pointer;
 	font-family: inherit;
 }
@@ -115,7 +115,7 @@
 	color: var(--text);
 }
 .site .btn-ghost:hover {
-	border-color: var(--accent);
+	border-color: var(--text);
 }
 .site .btn-lg {
 	padding: 14px 22px;
@@ -127,18 +127,20 @@
 	font-size: 14px;
 }
 .site .link {
-	color: var(--accent);
-	border-bottom: 1px solid rgba(255, 181, 71, 0.4);
+	color: var(--text);
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
 	margin-right: 18px;
 }
 .site .link:hover {
-	border-bottom-color: var(--accent);
+	border-bottom-color: var(--text);
 }
 
 .site .kicker {
 	font-family: var(--mono);
 	font-size: 13px;
-	color: var(--accent);
+	color: var(--text);
 }
 .site .lede {
 	font-size: 20px;
@@ -179,11 +181,9 @@
 /* The console: the one loud element on the landing page */
 .site .console {
 	background: var(--panel-deep);
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	border-radius: var(--radius);
-	box-shadow:
-		0 0 0 1px rgba(0, 0, 0, 0.4),
-		0 30px 80px -40px rgba(255, 181, 71, 0.25);
+	box-shadow: var(--shadow);
 	overflow: hidden;
 	min-width: 0;
 }
@@ -192,7 +192,7 @@
 	justify-content: space-between;
 	gap: 12px;
 	padding: 10px 16px;
-	border-bottom: 1px solid var(--line);
+	border-bottom: var(--border-width) solid var(--line);
 	font-family: var(--mono);
 	font-size: 12px;
 	color: var(--muted);
@@ -210,7 +210,7 @@
 	color: var(--ok);
 }
 .site .console-event {
-	border-top: 1px dashed var(--line-strong);
+	border-top: var(--border-width) dashed var(--line-strong);
 	padding: 18px 20px 20px;
 	display: flex;
 	flex-direction: column;
@@ -227,7 +227,7 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 1px;
 	background: var(--line);
-	border: 1px solid var(--line);
+	border: var(--border-width) solid var(--line);
 	border-radius: var(--radius-sm);
 	overflow: hidden;
 }
@@ -263,7 +263,7 @@
 /* Code panels */
 .site .panel {
 	background: var(--panel);
-	border: 1px solid var(--line);
+	border: var(--border-width) solid var(--line);
 	border-radius: var(--radius);
 	overflow: hidden;
 }
@@ -274,7 +274,7 @@
 	gap: 12px;
 	min-height: 40px;
 	padding: 6px 8px 6px 16px;
-	border-bottom: 1px solid var(--line);
+	border-bottom: var(--border-width) solid var(--line);
 	font-family: var(--mono);
 	font-size: 12px;
 	color: var(--faint);
@@ -294,20 +294,20 @@
 	color: var(--muted);
 	background: transparent;
 	cursor: pointer;
-	border: 1px solid var(--line-strong);
-	border-radius: 4px;
+	border: var(--border-width) solid var(--line-strong);
+	border-radius: var(--radius-sm);
 	padding: 4px 10px;
 	min-height: 28px;
 }
 .site .copy:hover {
-	color: var(--accent);
-	border-color: var(--accent);
+	color: var(--text);
+	border-color: var(--text);
 }
 
 /* Bands and sections */
 .site .band {
-	border-top: 1px solid var(--line);
-	border-bottom: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
+	border-bottom: var(--border-width) solid var(--line);
 	background: var(--bg-band);
 }
 .site .steps {
@@ -326,7 +326,7 @@
 .site .steps .num {
 	font-family: var(--mono);
 	font-size: 13px;
-	color: var(--accent);
+	color: var(--text);
 }
 .site .steps h3 {
 	font-size: 21px;
@@ -348,7 +348,7 @@
 	gap: 36px;
 }
 .site .rule-top {
-	border-top: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
 }
 .site .section-head {
 	display: flex;
@@ -370,7 +370,7 @@
 	color: var(--code);
 }
 .site .section-head a:hover code {
-	color: var(--accent);
+	color: var(--text);
 }
 
 /* Operation list (generated from the contract) */
@@ -380,7 +380,7 @@
 	gap: 24px 48px;
 }
 .site .op-group + .op-group {
-	border-top: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
 	padding-top: 36px;
 }
 .site .op-group-head {
@@ -396,12 +396,12 @@
 	line-height: 1.55;
 }
 .site .op-list {
-	border: 1px solid var(--line);
+	border: var(--border-width) solid var(--line);
 	border-radius: var(--radius);
 	overflow: hidden;
 }
 .site .op-list li + li {
-	border-top: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
 }
 .site .op-list a {
 	display: grid;
@@ -416,7 +416,7 @@
 	color: var(--text);
 }
 .site .op-list a:hover .op-name {
-	color: var(--accent);
+	color: var(--text);
 }
 .site .op-name {
 	color: var(--text);
@@ -431,7 +431,7 @@
 .site .op-flag {
 	font-size: 12px;
 	color: var(--faint);
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	border-radius: 99px;
 	padding: 2px 9px;
 	white-space: nowrap;
@@ -468,7 +468,7 @@
 	justify-content: space-between;
 	align-items: center;
 	gap: 12px;
-	border: 1px dashed var(--line-strong);
+	border: var(--border-width) dashed var(--line-strong);
 	border-radius: var(--radius-sm);
 	padding: 14px 16px;
 	color: var(--text-soft);
@@ -482,7 +482,7 @@
 }
 .site .tag-roadmap {
 	color: var(--faint);
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	font-weight: 500;
 }
 
@@ -553,7 +553,7 @@
 .site .side-page[aria-current='page'] {
 	background: var(--panel);
 	color: var(--text);
-	border-left-color: var(--accent);
+	border-left-color: var(--text);
 	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .site .toc summary {
@@ -580,7 +580,7 @@
 	flex-direction: column;
 	gap: 1px;
 	margin-top: 8px;
-	border-left: 1px solid var(--line);
+	border-left: var(--border-width) solid var(--line);
 	margin-left: 12px;
 }
 .site .toc-links a {
@@ -590,7 +590,7 @@
 	line-height: 1.4;
 }
 .site .toc-links a:hover {
-	color: var(--accent);
+	color: var(--text);
 }
 .site .toc-links .toc-2 {
 	color: var(--text-soft);
@@ -652,7 +652,7 @@
 	color: var(--text);
 }
 .site .docs-main a:not(.btn):not(.side-page) {
-	color: var(--accent);
+	color: var(--text);
 }
 .site .docs-main a:not(.btn):hover {
 	text-decoration: underline;
@@ -674,7 +674,7 @@
 .site .note {
 	font-size: 14.5px !important;
 	color: var(--faint) !important;
-	border-left: 2px solid var(--accent);
+	border-left: var(--border-width) solid var(--line);
 	padding: 4px 0 4px 14px;
 }
 .site .note code {
@@ -710,7 +710,7 @@
 }
 
 .site .callout {
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	border-radius: var(--radius);
 	padding: 20px 22px;
 	display: flex;
@@ -728,7 +728,7 @@
 	flex-direction: column;
 	gap: 14px;
 	padding-top: 28px;
-	border-top: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
 }
 .site .endpoint h3,
 .site .operation h3 {
@@ -740,7 +740,7 @@
 }
 .site .operation h3 code {
 	font-size: 21px;
-	color: var(--accent);
+	color: var(--text);
 }
 .site .path {
 	color: var(--text);
@@ -750,9 +750,9 @@
 .site .method {
 	font: 600 12px var(--mono);
 	padding: 3px 8px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	letter-spacing: 0.02em;
-	border: 1px solid currentColor;
+	border: var(--border-width) solid currentColor;
 	position: relative;
 	top: -2px;
 }
@@ -760,7 +760,7 @@
 	color: var(--ok);
 }
 .site .m-post {
-	color: var(--accent);
+	color: var(--text);
 }
 .site .endpoint-summary {
 	display: flex;
@@ -772,7 +772,7 @@
 .site .auth {
 	font-size: 12px;
 	color: var(--faint);
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	border-radius: 99px;
 	padding: 1px 9px;
 }
@@ -803,8 +803,8 @@
 }
 .site .values code {
 	background: var(--panel);
-	border: 1px solid var(--line);
-	border-radius: 4px;
+	border: var(--border-width) solid var(--line);
+	border-radius: var(--radius-sm);
 	padding: 2px 7px;
 	font-size: 13px;
 }
@@ -818,7 +818,7 @@
 	flex-direction: column;
 	gap: 12px;
 	padding: 24px 0;
-	border-top: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
 }
 .site .schema h3 {
 	font-size: 18px;
@@ -829,10 +829,10 @@
 .site .schema:target h3 code,
 .site .operation:target h3 code,
 .site .endpoint h3:target .path {
-	color: var(--accent);
+	color: var(--text);
 }
 .site .schema h3:target code {
-	color: var(--accent);
+	color: var(--text);
 }
 
 /* MCP page */
@@ -854,7 +854,7 @@
 /* Tables */
 .site .table-box {
 	overflow-x: auto;
-	border: 1px solid var(--line);
+	border: var(--border-width) solid var(--line);
 	border-radius: var(--radius);
 }
 .site table {
@@ -875,7 +875,7 @@
 	vertical-align: top;
 }
 .site tbody tr {
-	border-top: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
 }
 .site table.no-head tbody tr:first-child {
 	border-top: 0;
@@ -895,7 +895,7 @@
 	font-size: 13px;
 }
 .site td.type a code {
-	color: var(--accent);
+	color: var(--text);
 }
 .site td.soft {
 	color: var(--muted);
@@ -954,15 +954,15 @@
 		gap: 6px;
 	}
 	.site .side-page {
-		border: 1px solid var(--line);
+		border: var(--border-width) solid var(--line);
 		border-radius: var(--radius-sm);
 	}
 	.site .side-page[aria-current='page'] {
-		border-color: var(--accent);
+		border-color: var(--text);
 		border-radius: var(--radius-sm);
 	}
 	.site .toc {
-		border: 1px solid var(--line);
+		border: var(--border-width) solid var(--line);
 		border-radius: var(--radius-sm);
 		padding: 8px 4px;
 	}
@@ -971,7 +971,7 @@
 	}
 	.site .toc summary::before {
 		content: '+ ';
-		color: var(--accent);
+		color: var(--text);
 	}
 	.site .toc[open] summary::before {
 		content: '− ';
@@ -1057,11 +1057,11 @@
 /* Docs overrides that need to beat `.docs-main p` and `.docs-main td code` */
 .site .docs-main .kicker {
 	font-size: 13px;
-	color: var(--accent);
+	color: var(--text);
 }
 .site .docs-main a code,
 .site .docs-main h4 a code {
-	color: var(--accent);
+	color: var(--text);
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -1076,7 +1076,7 @@
 
 .site .pricing-card {
 	background: var(--panel);
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	border-radius: var(--radius);
 	padding: 32px 28px;
 	display: flex;
@@ -1087,7 +1087,7 @@
 
 .site .pricing-card-featured {
 	background: var(--panel-deep);
-	border-color: var(--accent);
+	border-color: var(--text);
 	border-width: 2px;
 	padding: 31px 27px;
 }
@@ -1104,8 +1104,7 @@
 	letter-spacing: 0.02em;
 	padding: 4px 12px;
 	border-radius: 99px;
-	/* A ring in the page colour separates the pill from the card's accent border it sits on. */
-	box-shadow: 0 0 0 3px var(--bg);
+	border: var(--border-width) solid var(--line);
 }
 
 .site .pricing-header {
@@ -1130,14 +1129,14 @@
 	align-items: baseline;
 	gap: 6px;
 	padding: 16px 0;
-	border-top: 1px solid var(--line);
-	border-bottom: 1px solid var(--line);
+	border-top: var(--border-width) solid var(--line);
+	border-bottom: var(--border-width) solid var(--line);
 }
 
 .site .price-amount {
 	font-size: 48px;
 	font-weight: 700;
-	color: var(--accent);
+	color: var(--text);
 	line-height: 1;
 }
 
@@ -1172,7 +1171,7 @@
 	content: '✓';
 	position: absolute;
 	left: 0;
-	color: var(--accent);
+	color: var(--text);
 	font-weight: 600;
 }
 
@@ -1188,7 +1187,7 @@
 	flex-direction: column;
 	gap: 12px;
 	padding-bottom: 32px;
-	border-bottom: 1px solid var(--line);
+	border-bottom: var(--border-width) solid var(--line);
 }
 
 .site .faq-item:last-child {
@@ -1209,7 +1208,7 @@
 }
 
 .site .faq dd a {
-	color: var(--accent);
+	color: var(--text);
 }
 
 .site .faq dd a:hover {
@@ -1225,10 +1224,10 @@
 
 /* Facts a draft page is still missing (scripts/release-gaps.mjs). A production build refuses them. */
 .site mark.gap {
-	background: rgba(255, 196, 0, 0.14);
-	color: #ffd24d;
-	border: 1px dashed rgba(255, 196, 0, 0.6);
-	border-radius: 3px;
+	background: var(--warn-fill);
+	color: var(--accent-ink);
+	border: var(--border-width) dashed var(--line);
+	border-radius: var(--radius-sm);
 	padding: 0 4px;
 	font-family: 'JetBrains Mono', ui-monospace, monospace;
 	font-size: 0.85em;
@@ -1263,7 +1262,7 @@
 	min-width: 0;
 	min-height: 44px;
 	padding: 10px 14px;
-	border: 1px solid var(--line-strong);
+	border: var(--border-width) solid var(--line-strong);
 	border-radius: var(--radius-sm);
 	background: var(--panel);
 	color: var(--text);
@@ -1278,8 +1277,10 @@
 	line-height: 1.5;
 }
 .site .signup-box small a {
-	color: var(--accent);
-	border-bottom: 1px solid rgba(255, 181, 71, 0.4);
+	color: var(--text);
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -1314,31 +1315,33 @@
    code stays dark in the light theme, so the frame around it does as well. Same values as
    app.css's dark islands; tests/site/site-css.test.ts keeps them equal. */
 .site .console {
-	--bg: #0c0e11;
-	--bg-band: #101318;
-	--panel: #14171c;
-	--panel-deep: #0f1215;
-	--line: #262b33;
-	--line-strong: #3a414b;
-	--line-control: #646a73;
-	--text: #e6e8eb;
+	--bg: #17191d;
+	--bg-band: #1f2228;
+	--panel: #2a2e36;
+	--panel-deep: #22252c;
+	--line: #000000;
+	--line-strong: #000000;
+	/* A black border on the dark ground is below 3:1, so control borders turn light (shared 0054). */
+	--line-control: #f4f4f2;
+	--text: #f4f4f2;
 	--text-strong: #ffffff;
-	--text-soft: #c3c9d1;
-	--muted: #b4bcc6;
-	--faint: #9aa3ae;
-	--placeholder: #7e8792;
-	--code: #d5dae0;
+	--text-soft: #e2e4e8;
+	--muted: #d2d4d8;
+	--faint: #c0c4ca;
+	--placeholder: #a9adb4;
+	--code: #f4f4f2;
 	--accent: #ffb547;
-	--accent-hover: #ffc56f;
-	--accent-soft: rgba(255, 181, 71, 0.12);
-	--accent-ink: #14110a;
+	--accent-hover: #ffb547;
+	--accent-soft: #594c3a;
+	--accent-ink: #000000;
 	--ok: #7fd69a;
-	--warn: #ff8a7a;
+	--warn: #ff8a80;
 	--danger: #ff8a80;
 	--surface: var(--panel);
 	--surface-2: var(--panel-deep);
 	--soft: var(--text-soft);
 	--on-accent: var(--accent-ink);
+	--focus-color: var(--text);
 	color-scheme: dark;
 }
 
@@ -1380,4 +1383,139 @@
    the page wider than the screen. */
 .site :not(pre) > code {
 	overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* The neobrutalism look (shared 0113, 0114): 2 px black borders, hard shadows, the amber as a
+   fill under black ink. The rules above carry the values; these add what a value can't say. */
+
+/* The amber is never ink: links answer a hover with an underline. */
+.site a:hover {
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+.site .link {
+	font-weight: 700;
+}
+
+/* Buttons sit on a hard shadow and move into it on hover. */
+.site .btn {
+	border: var(--border-width) solid var(--line);
+	font-weight: 700;
+	box-shadow: var(--shadow);
+	transition:
+		translate 100ms,
+		box-shadow 100ms;
+}
+.site .btn:hover {
+	translate: var(--shadow-x) var(--shadow-y);
+	box-shadow: none;
+	text-decoration: none;
+}
+.site .btn-primary:hover {
+	background: var(--accent);
+}
+.site .btn-ghost {
+	background: var(--panel);
+	border-color: var(--line-control);
+}
+.site .btn-ghost:hover {
+	border-color: var(--line-control);
+}
+@media (prefers-reduced-motion: reduce) {
+	.site .btn {
+		transition: none;
+	}
+}
+
+/* Labels that were amber text are amber chips under black ink. */
+.site .kicker,
+.site .docs-main .kicker,
+.site .steps .num {
+	display: inline-block;
+	width: fit-content;
+	align-self: flex-start;
+	padding: 2px 10px;
+	background: var(--accent);
+	color: var(--accent-ink);
+	border: var(--border-width) solid var(--line);
+	border-radius: var(--radius-sm);
+	font-weight: 500;
+}
+.site .m-post {
+	background: var(--accent);
+	color: var(--accent-ink);
+	border-color: var(--line);
+}
+.site .m-get {
+	background: var(--ok-fill);
+	color: var(--accent-ink);
+	border-color: var(--line);
+}
+.site .schema:target h3 code,
+.site .operation:target h3 code,
+.site .endpoint h3:target .path,
+.site .schema h3:target code {
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+.site .checklist li::before {
+	background: var(--text);
+}
+
+/* Raised boxes: the home page's console, code panels, lists, tables, cards. */
+.site .panel,
+.site .op-list,
+.site .table-box,
+.site .callout,
+.site .pricing-card {
+	box-shadow: var(--shadow);
+}
+.site .pricing-card-featured {
+	background: var(--accent-soft);
+}
+/* A table is a white box on any ground, the amber band included. */
+.site .table-box {
+	background: var(--panel);
+}
+/* A dashed box is a flat one: not yet available. */
+.site .callout-soon {
+	box-shadow: none;
+}
+.site .pricing-badge {
+	border-radius: var(--radius-sm);
+}
+/* Rows of the operation list are whole-row links: no underline, the row fills on hover. */
+.site .op-list li a:not(.btn):not(.link) {
+	text-decoration: none;
+}
+.site .op-list li a:not(.btn):not(.link):hover {
+	background: var(--accent-soft);
+}
+.site .tag,
+.site .op-flag,
+.site .auth {
+	border-radius: var(--radius-sm);
+}
+
+/* Notes are flat boxes on the soft amber. */
+.site .note {
+	color: var(--text-soft) !important;
+	background: var(--accent-soft);
+	border: var(--border-width) solid var(--line);
+	border-radius: var(--radius-sm);
+	padding: 8px 14px;
+}
+
+/* The docs side navigation marks the current page with the amber fill. */
+.site .side-page:hover {
+	text-decoration: none;
+	background: var(--panel);
+}
+.site .side-page[aria-current='page'] {
+	background: var(--accent);
+	color: var(--accent-ink);
+	border: var(--border-width) solid var(--line);
+	border-radius: var(--radius-sm);
 }

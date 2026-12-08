@@ -103,7 +103,7 @@
 			type="button"
 			disabled={!ready}
 			onclick={toggle}
-			class="min-h-11 rounded-control border border-input px-4 text-[14px] enabled:hover:border-accent disabled:opacity-60"
+			class="min-h-11 rounded-control border-2 border-input px-4 text-[14px] enabled:hover:border-foreground disabled:opacity-60"
 		>
 			{playing ? 'Pause all' : pending ? 'Loading, press to cancel' : 'Play all'}
 		</button>
@@ -111,7 +111,7 @@
 			type="button"
 			disabled={!ready}
 			onclick={restart}
-			class="min-h-11 rounded-control border border-input px-4 text-[14px] enabled:hover:border-accent disabled:opacity-60"
+			class="min-h-11 rounded-control border-2 border-input px-4 text-[14px] enabled:hover:border-foreground disabled:opacity-60"
 		>
 			Restart
 		</button>
@@ -119,7 +119,7 @@
 			type="button"
 			disabled={!ready}
 			onclick={downloadAll}
-			class="min-h-11 rounded-control border border-input px-4 text-[14px] enabled:hover:border-accent disabled:opacity-60"
+			class="min-h-11 rounded-control border-2 border-input px-4 text-[14px] enabled:hover:border-foreground disabled:opacity-60"
 		>
 			Download all
 		</button>
@@ -133,7 +133,7 @@
 		{#each stems as stem (stem.name)}
 			{@const url = urls[stem.name]}
 			<li
-				class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface text-foreground px-3.5 py-2"
+				class="flex flex-wrap items-center gap-3 rounded-control border-2 border-border bg-surface text-foreground px-3.5 py-2"
 			>
 				<span class="w-20 font-mono text-[14px] font-bold">{stem.name}</span>
 				<button
@@ -142,7 +142,7 @@
 					aria-pressed={!!soloed[stem.name]}
 					aria-label="Solo {stem.name}"
 					onclick={() => (soloed[stem.name] = !soloed[stem.name])}
-					class="min-h-11 min-w-11 rounded-control border border-input px-3 text-[13px] enabled:hover:border-accent disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)]"
+					class="min-h-11 min-w-11 rounded-control border-2 border-input px-3 text-[13px] enabled:hover:border-foreground disabled:opacity-60 aria-pressed:border-border-strong aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)]"
 				>
 					Solo
 				</button>
@@ -152,7 +152,7 @@
 					aria-pressed={!!muted[stem.name]}
 					aria-label="Mute {stem.name}"
 					onclick={() => (muted[stem.name] = !muted[stem.name])}
-					class="min-h-11 min-w-11 rounded-control border border-input px-3 text-[13px] enabled:hover:border-accent disabled:opacity-60 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)]"
+					class="min-h-11 min-w-11 rounded-control border-2 border-input px-3 text-[13px] enabled:hover:border-foreground disabled:opacity-60 aria-pressed:border-border-strong aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)]"
 				>
 					Mute
 				</button>
@@ -167,7 +167,7 @@
 					<a
 						href={url}
 						download={downloadName(fileName, stem)}
-						class="ml-auto inline-flex min-h-11 items-center text-[14px] text-accent underline decoration-accent/40 underline-offset-4"
+						class="ml-auto inline-flex min-h-11 items-center text-[14px] text-foreground underline decoration-foreground underline-offset-4"
 					>
 						Download<span class="sr-only"> {stem.name}</span>
 					</a>

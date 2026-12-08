@@ -18,7 +18,7 @@
 	{#each outputs as audio (audio.name)}
 		{@const url = urls[audio.name]}
 		<li
-			class="flex flex-col gap-2 rounded-control border border-border bg-surface text-foreground p-3.5"
+			class="flex flex-col gap-2 rounded-control border-2 border-border bg-surface text-foreground p-3.5"
 		>
 			<p class="flex flex-wrap items-baseline gap-x-3">
 				<span class="font-mono text-[14px] font-bold">{audio.name}</span>
@@ -37,7 +37,7 @@
 				<a
 					href={url}
 					download={downloadName(fileName, audio)}
-					class="inline-flex min-h-11 items-center text-[14px] text-accent underline decoration-accent/40 underline-offset-4"
+					class="inline-flex min-h-11 items-center text-[14px] text-foreground underline decoration-foreground underline-offset-4"
 				>
 					Download {audio.name} ({audio.format.toUpperCase()})
 				</a>

@@ -1,14 +1,15 @@
 /**
- * The theme toggle's state (D3a, EPSILON-169): System, Light or Dark. static/theme-init.js
- * applies the same choice before first paint; this module changes it afterwards.
+ * The theme toggle's state: Light, Dark or System. static/theme-init.js applies the same choice
+ * before first paint; this module changes it afterwards.
  *
- * The pick is kept in this browser's localStorage as `ak-theme`, written only when the visitor
- * chooses Light or Dark and removed when they choose System (AudioKit decision 0079). Before a
- * choice nothing is stored and the theme follows `prefers-color-scheme`. The privacy notice says
- * so (src/pages/privacy.html), and nothing else reads or writes the key.
+ * Light is what every visitor gets until they choose (shared 0114). The pick is kept in this
+ * browser's localStorage as `ak-theme`, written only when the visitor chooses Dark or System and
+ * removed when they choose Light (AudioKit decision 0079). Before a choice nothing is stored. The
+ * privacy notice says so (src/lib/site/pages/privacy.html), and nothing else reads or writes the
+ * key.
  */
 
-export type ThemeChoice = 'system' | 'light' | 'dark';
+export type ThemeChoice = 'light' | 'dark' | 'system';
 
 export const THEME_STORAGE_KEY = 'ak-theme';
 
@@ -26,20 +27,20 @@ export function browserStorage(): Storage | undefined {
 	}
 }
 
-/** The stored pick, or 'system' when there is none or storage is blocked. */
+/** The stored pick, or 'light' when there is none or storage is blocked. */
 export function readStored(storage: Storage | undefined): ThemeChoice {
 	try {
 		const value = storage?.getItem(THEME_STORAGE_KEY);
-		return value === 'light' || value === 'dark' ? value : 'system';
+		return value === 'dark' || value === 'system' ? value : 'light';
 	} catch {
-		return 'system';
+		return 'light';
 	}
 }
 
-/** Keeps the pick. 'system' removes it, so the page follows the system again. */
+/** Keeps the pick. 'light' removes it: light is what the page shows with nothing stored. */
 export function store(storage: Storage | undefined, choice: ThemeChoice): void {
 	try {
-		if (choice === 'system') storage?.removeItem(THEME_STORAGE_KEY);
+		if (choice === 'light') storage?.removeItem(THEME_STORAGE_KEY);
 		else storage?.setItem(THEME_STORAGE_KEY, choice);
 	} catch {
 		// Storage blocked: the pick lasts for this page only.
@@ -47,7 +48,7 @@ export function store(storage: Storage | undefined, choice: ThemeChoice): void {
 }
 
 /** The theme a choice paints: 'system' resolves to the system's preference. */
-export function resolve(choice: ThemeChoice, systemPrefersLight: boolean): 'light' | 'dark' {
+export function resolve(choice: ThemeChoice, systemPrefersDark: boolean): 'light' | 'dark' {
 	if (choice !== 'system') return choice;
-	return systemPrefersLight ? 'light' : 'dark';
+	return systemPrefersDark ? 'dark' : 'light';
 }

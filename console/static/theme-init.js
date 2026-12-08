@@ -3,35 +3,41 @@
 //
 // - data-js: scripts run. The site header folds its links behind the Menu button only then, so
 //   with JavaScript off every link stays in view.
-// - data-theme (D3a): the theme the visitor picked, otherwise the system's, set before the page
-//   paints so it never flashes the other theme. With no pick it follows the system live.
+// - data-theme (shared 0114): light for every visitor until they pick Dark or System on the theme
+//   switch. It is set to 'light' or 'dark' before the page paints, so the page never flashes the
+//   other theme. System is resolved here and follows the device live.
 (function () {
 	var root = document.documentElement;
 	root.setAttribute('data-js', '');
 
-	// The visitor's pick, stored as `ak-theme` only when they choose Light or Dark (src/lib/theme.ts
-	// writes it; AudioKit decision 0079). Nothing is stored before that, and nothing else reads the key.
+	// The visitor's pick, stored as `ak-theme` only when they choose Dark or System
+	// (src/lib/theme.ts writes it; AudioKit decision 0079, shared 0114). Nothing is stored before
+	// that, picking Light removes it, and nothing else reads the key.
 	function stored() {
 		try {
 			var value = localStorage.getItem('ak-theme');
-			return value === 'light' || value === 'dark' ? value : null;
+			return value === 'dark' || value === 'system' ? value : null;
 		} catch (e) {
-			return null; // Storage blocked: follow the system.
+			return null; // Storage blocked: light.
 		}
 	}
 
-	var light = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+	var dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 	// The toggle records the pick on <html> as data-theme-choice, so a pick that couldn't be
-	// stored still wins over a later change of the system theme.
+	// stored still holds for this page.
 	function choice() {
 		var picked = root.getAttribute('data-theme-choice');
-		if (picked === 'light' || picked === 'dark') return picked;
-		if (picked === 'system') return null;
-		return stored();
+		if (picked === 'light' || picked === 'dark' || picked === 'system') return picked;
+		return stored() || 'light';
 	}
 	function apply() {
-		root.setAttribute('data-theme', choice() || (light && light.matches ? 'light' : 'dark'));
+		var picked = choice();
+		var theme = picked === 'system' ? (dark && dark.matches ? 'dark' : 'light') : picked;
+		root.setAttribute('data-theme', theme);
+		// The browser's own chrome follows the page's ground.
+		var meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
+		if (meta) meta.setAttribute('content', theme === 'dark' ? '#17191d' : '#fff2de');
 	}
 	apply();
-	if (light && light.addEventListener) light.addEventListener('change', apply);
+	if (dark && dark.addEventListener) dark.addEventListener('change', apply);
 })();

@@ -96,7 +96,7 @@
 			{#each data.files as file (file.id)}
 				<li>
 					<label
-						class="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-3.5 py-2 has-[:checked]:border-accent has-[:checked]:bg-surface"
+						class="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border-2 border-border px-3.5 py-2 has-[:checked]:border-border-strong has-[:checked]:bg-accent-soft"
 					>
 						<input
 							type="radio"
@@ -123,7 +123,7 @@
 			{#each data.operations as op (op.operation)}
 				<li>
 					<label
-						class="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-border px-3.5 py-2 has-[:checked]:border-accent has-[:checked]:bg-surface"
+						class="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border-2 border-border px-3.5 py-2 has-[:checked]:border-border-strong has-[:checked]:bg-accent-soft"
 					>
 						<input
 							type="radio"
@@ -254,7 +254,7 @@
 			</p>
 		{/if}
 
-		<div class="border-t border-border pt-4" aria-live="polite">
+		<div class="border-t-2 border-border pt-4" aria-live="polite">
 			{#if price}
 				<p class="text-[15px]">
 					<strong>Price: {credits(price.credits)}</strong>

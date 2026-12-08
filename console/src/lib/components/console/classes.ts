@@ -5,7 +5,7 @@
 
 /** A text link inside a sentence: the accent colour, underlined at rest. */
 export const link =
-	'text-accent underline decoration-accent/40 underline-offset-4 hover:text-accent hover:decoration-accent';
+	'text-foreground underline decoration-2 underline-offset-4 hover:text-foreground';
 
 /** A link on its own (beside buttons, under a section): the same look, with a 44 px target. */
 export const linkTarget = `${link} inline-flex min-h-11 items-center`;

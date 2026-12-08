@@ -3,7 +3,8 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { browserStorage, readStored, resolve, store, THEME_STORAGE_KEY } from '../src/lib/theme';
 
-// EPSILON-169 (D3a): the pre-paint script and the toggle agree on one key and one rule.
+// The pre-paint script and the toggle agree on one key and one rule (EPSILON-169; shared 0114:
+// light until the visitor picks Dark or System).
 
 function memoryStorage(initial: Record<string, string> = {}) {
 	const data = new Map(Object.entries(initial));
@@ -28,11 +29,11 @@ const blocked = {
 };
 
 /** Runs static/theme-init.js against a fake document; returns the attributes it set. */
-function runInit({ stored, systemLight }: { stored?: string; systemLight: boolean }) {
+function runInit({ stored, systemDark }: { stored?: string; systemDark: boolean }) {
 	const attributes = new Map<string, string>();
 	const listeners: (() => void)[] = [];
 	const media = {
-		matches: systemLight,
+		matches: systemDark,
 		addEventListener: (_: string, fn: () => void) => listeners.push(fn)
 	};
 	const storage = memoryStorage(stored === undefined ? {} : { 'ak-theme': stored });
@@ -51,49 +52,61 @@ function runInit({ stored, systemLight }: { stored?: string; systemLight: boolea
 
 describe('static/theme-init.js', () => {
 	it('marks that scripts run', () => {
-		expect(runInit({ systemLight: false }).attributes.has('data-js')).toBe(true);
+		expect(runInit({ systemDark: false }).attributes.has('data-js')).toBe(true);
 	});
 
-	it('follows the system when nothing is stored', () => {
-		expect(runInit({ systemLight: true }).attributes.get('data-theme')).toBe('light');
-		expect(runInit({ systemLight: false }).attributes.get('data-theme')).toBe('dark');
+	it('is light when nothing is stored, whatever the system prefers', () => {
+		expect(runInit({ systemDark: false }).attributes.get('data-theme')).toBe('light');
+		expect(runInit({ systemDark: true }).attributes.get('data-theme')).toBe('light');
 	});
 
-	it('uses the stored pick over the system', () => {
-		expect(runInit({ stored: 'dark', systemLight: true }).attributes.get('data-theme')).toBe(
+	it('uses a stored Dark over the system', () => {
+		expect(runInit({ stored: 'dark', systemDark: false }).attributes.get('data-theme')).toBe(
 			'dark'
 		);
-		expect(runInit({ stored: 'light', systemLight: false }).attributes.get('data-theme')).toBe(
+	});
+
+	it('follows the system when System is stored', () => {
+		expect(runInit({ stored: 'system', systemDark: true }).attributes.get('data-theme')).toBe(
+			'dark'
+		);
+		expect(runInit({ stored: 'system', systemDark: false }).attributes.get('data-theme')).toBe(
 			'light'
 		);
 	});
 
 	it('ignores a value it did not write', () => {
-		expect(runInit({ stored: 'sepia', systemLight: false }).attributes.get('data-theme')).toBe(
-			'dark'
+		expect(runInit({ stored: 'sepia', systemDark: true }).attributes.get('data-theme')).toBe(
+			'light'
 		);
 	});
 
-	it('follows a system change live while nothing is stored', () => {
-		const run = runInit({ systemLight: false });
+	it('stays light when the system changes and nothing is stored', () => {
+		const run = runInit({ systemDark: false });
 		run.media.matches = true;
 		run.listeners.forEach((fn) => fn());
 		expect(run.attributes.get('data-theme')).toBe('light');
 	});
 
-	it("keeps the page's pick when the system changes, even if it couldn't be stored", () => {
-		const run = runInit({ systemLight: false });
-		// The toggle picked Dark but storage refused it: only the page records the pick.
-		run.attributes.set('data-theme-choice', 'dark');
+	it('follows a system change live while System is stored', () => {
+		const run = runInit({ stored: 'system', systemDark: false });
 		run.media.matches = true;
 		run.listeners.forEach((fn) => fn());
 		expect(run.attributes.get('data-theme')).toBe('dark');
 	});
 
-	it('follows the system again once the page picks System', () => {
-		const run = runInit({ stored: 'dark', systemLight: false });
+	it("keeps the page's pick when the system changes, even if it couldn't be stored", () => {
+		const run = runInit({ systemDark: false });
+		// The toggle picked System but storage refused it: only the page records the pick.
 		run.attributes.set('data-theme-choice', 'system');
 		run.media.matches = true;
+		run.listeners.forEach((fn) => fn());
+		expect(run.attributes.get('data-theme')).toBe('dark');
+	});
+
+	it('is light again once the page picks Light', () => {
+		const run = runInit({ stored: 'dark', systemDark: true });
+		run.attributes.set('data-theme-choice', 'light');
 		run.listeners.forEach((fn) => fn());
 		expect(run.attributes.get('data-theme')).toBe('light');
 	});
@@ -106,28 +119,33 @@ describe('static/theme-init.js', () => {
 });
 
 describe('#lib/theme', () => {
-	it('stores successive Light and Dark picks and clears them for System', () => {
+	it('stores successive Dark and System picks and clears them for Light', () => {
 		const storage = memoryStorage();
-		store(storage, 'light');
-		expect(storage.data.get('ak-theme')).toBe('light');
-		expect(readStored(storage)).toBe('light');
 		store(storage, 'dark');
+		expect(storage.data.get('ak-theme')).toBe('dark');
 		expect(readStored(storage)).toBe('dark');
 		store(storage, 'system');
-		expect(storage.data.has('ak-theme')).toBe(false);
 		expect(readStored(storage)).toBe('system');
+		store(storage, 'light');
+		expect(storage.data.has('ak-theme')).toBe(false);
+		expect(readStored(storage)).toBe('light');
+	});
+
+	it('reads a stored Light as no pick: light is never written', () => {
+		expect(readStored(memoryStorage({ 'ak-theme': 'light' }))).toBe('light');
 	});
 
 	it('survives blocked storage', () => {
 		expect(() => store(blocked, 'dark')).not.toThrow();
-		expect(readStored(blocked)).toBe('system');
-		expect(readStored(undefined)).toBe('system');
+		expect(readStored(blocked)).toBe('light');
+		expect(readStored(undefined)).toBe('light');
 	});
 
 	it('resolves System from the system preference', () => {
-		expect(resolve('system', true)).toBe('light');
-		expect(resolve('system', false)).toBe('dark');
-		expect(resolve('dark', true)).toBe('dark');
+		expect(resolve('system', true)).toBe('dark');
+		expect(resolve('system', false)).toBe('light');
+		expect(resolve('light', true)).toBe('light');
+		expect(resolve('dark', false)).toBe('dark');
 	});
 
 	it('returns undefined when reading localStorage itself throws', () => {
@@ -142,7 +160,7 @@ describe('#lib/theme', () => {
 		});
 		try {
 			expect(browserStorage()).toBeUndefined();
-			expect(readStored(browserStorage())).toBe('system');
+			expect(readStored(browserStorage())).toBe('light');
 			expect(() => store(browserStorage(), 'dark')).not.toThrow();
 		} finally {
 			if (original) Object.defineProperty(globalThis, 'window', original);

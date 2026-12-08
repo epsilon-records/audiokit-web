@@ -10,19 +10,19 @@ const preview: Preview = {
 			toolbar: {
 				title: 'Theme',
 				items: [
-					{ value: 'dark', title: 'Dark' },
-					{ value: 'light', title: 'Light' }
+					{ value: 'light', title: 'Light' },
+					{ value: 'dark', title: 'Dark' }
 				],
 				dynamicTitle: true
 			}
 		}
 	},
 	initialGlobals: {
-		theme: 'dark'
+		theme: 'light'
 	},
 	decorators: [
 		(story, context) => {
-			document.documentElement.dataset.theme = context.globals.theme === 'light' ? 'light' : 'dark';
+			document.documentElement.dataset.theme = context.globals.theme === 'dark' ? 'dark' : 'light';
 			document.documentElement.setAttribute('data-js', '');
 			return story();
 		}

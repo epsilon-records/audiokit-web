@@ -20,13 +20,13 @@
 			class="flex min-h-11 items-center gap-2.5 text-[19px] font-bold tracking-[-0.01em] hover:text-foreground"
 			href="https://audiokit.ai/"
 		>
-			<span class="text-accent" aria-hidden="true">✦</span>
+			<span class="text-foreground" aria-hidden="true">✦</span>
 			AudioKit
 		</a>
 	</div>
 
 	<section
-		class="flex w-full max-w-[420px] min-w-0 flex-col gap-5 rounded-card border border-border bg-surface p-7 max-stack:p-5 [&_h2]:text-[17px] [&_h2]:font-bold"
+		class="flex w-full max-w-[420px] min-w-0 flex-col gap-5 rounded-card border-2 border-border bg-surface p-7 shadow-hard max-stack:p-5 [&_h2]:text-[17px] [&_h2]:font-bold"
 		aria-labelledby="auth-title"
 	>
 		<div>
@@ -40,8 +40,8 @@
 
 	<footer class="flex w-full max-w-[420px] flex-col gap-2 text-center text-[14px] text-faint">
 		<p>
-			Read the <a class="text-accent" href="https://audiokit.ai/docs/" data-sveltekit-reload>docs</a> ↗ ·
-			<a class="text-accent" href="https://audiokit.ai/privacy/" data-sveltekit-reload>Privacy notice</a> ↗
+			Read the <a class="text-foreground underline decoration-2 underline-offset-3" href="https://audiokit.ai/docs/" data-sveltekit-reload>docs</a> ↗ ·
+			<a class="text-foreground underline decoration-2 underline-offset-3" href="https://audiokit.ai/privacy/" data-sveltekit-reload>Privacy notice</a> ↗
 		</p>
 	</footer>
 </main>

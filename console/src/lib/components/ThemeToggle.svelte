@@ -1,5 +1,5 @@
 <script lang="ts">
-	// System / Light / Dark (D3a, EPSILON-169). static/theme-init.js applies the pick before first
+	// Light / Dark / System (shared 0114: light until the visitor picks). static/theme-init.js applies the pick before first
 	// paint; this control changes it afterwards. Storage lives in #lib/theme (AudioKit 0079).
 	import { onMount } from 'svelte';
 	import Monitor from '@lucide/svelte/icons/monitor';
@@ -7,10 +7,10 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import { browserStorage, readStored, resolve, store, type ThemeChoice } from '#lib/theme';
 
-	const labels = { system: 'System', light: 'Light', dark: 'Dark' };
-	const nextChoice = { system: 'light', light: 'dark', dark: 'system' } as const;
-	const icons = { system: Monitor, light: Sun, dark: Moon };
-	let choice = $state<ThemeChoice>('system');
+	const labels = { light: 'Light', dark: 'Dark', system: 'System' };
+	const nextChoice = { light: 'dark', dark: 'system', system: 'light' } as const;
+	const icons = { light: Sun, dark: Moon, system: Monitor };
+	let choice = $state<ThemeChoice>('light');
 	const next = $derived(nextChoice[choice]);
 	const Icon = $derived(icons[choice]);
 
@@ -30,8 +30,12 @@
 		// The page's own record of the pick, read by theme-init.js when the system theme changes,
 		// so a pick that couldn't be stored still holds for this page.
 		document.documentElement.dataset.themeChoice = next;
-		const light = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
-		document.documentElement.dataset.theme = resolve(next, light);
+		const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+		const theme = resolve(next, dark);
+		document.documentElement.dataset.theme = theme;
+		document
+			.querySelector('meta[name="theme-color"]')
+			?.setAttribute('content', theme === 'dark' ? '#17191d' : '#fff2de');
 	}
 </script>
 
@@ -60,7 +64,7 @@
 		cursor: pointer;
 	}
 	button:hover {
-		color: var(--accent);
+		color: var(--text);
 	}
 	button:focus-visible {
 		outline-offset: -4px;

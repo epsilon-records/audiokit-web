@@ -53,12 +53,15 @@
 	--color-primary: var(--accent);
 	--color-primary-foreground: var(--on-accent);
 	--color-destructive: var(--danger);
-	--color-ring: var(--accent);
+	/* The focus ring is the text colour: the accent is a fill, never a line (shared 0114). */
+	--color-ring: var(--focus-color);
 	--font-sans: var(--sans);
 	--font-mono: var(--mono);
-	/* AudioKit keeps its rounded corners: 6 px on controls, 10 px on cards. */
+	/* One corner radius, 5 px, on controls and cards (shared 0114). */
 	--radius-control: var(--radius-sm);
 	--radius-card: var(--radius);
+	/* The hard offset shadow, no blur: `shadow-hard`. A button moves into it on hover. */
+	--shadow-hard: var(--shadow);
 	/* The console's two layout widths: the side navigation becomes a drawer below 900 px, and
 	   dense tables stack below 720 px. Used as max-nav: and max-stack:. */
 	--breakpoint-nav: 56.25rem;

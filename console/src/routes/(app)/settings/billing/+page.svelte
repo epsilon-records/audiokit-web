@@ -61,7 +61,7 @@
 		{#snippet bar()}<span class="pr-3">{planLabel}</span>{/snippet}
 		<div class="flex flex-col gap-4 p-5 max-stack:p-4">
 			<dl
-				class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-px overflow-hidden rounded-control border border-border bg-border"
+				class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-px overflow-hidden rounded-control border-2 border-border bg-border"
 			>
 				<div class="flex min-w-0 flex-col gap-1 bg-surface px-3.5 py-3">
 					<dt class="text-[12px] text-faint">Plan</dt>

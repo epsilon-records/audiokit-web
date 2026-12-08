@@ -35,7 +35,7 @@
 	);
 </script>
 
-<figure class="rounded-card border border-border bg-surface-2 p-4 max-stack:p-3">
+<figure class="rounded-card border-2 border-border bg-surface-2 p-4 max-stack:p-3">
 	<svg
 		class="block h-auto w-full"
 		viewBox="0 0 {width} {height + 26}"
@@ -56,7 +56,8 @@
 			{@const barHeight = max === 0 ? 0 : (point.jobs / max) * (plotHeight - 4)}
 			{@const x = index * (barWidth + gap)}
 			<rect
-				class="fill-accent hover:fill-accent-hover"
+				class="fill-accent stroke-border"
+				stroke-width={barHeight > 0 ? 1.5 : 0}
 				{x}
 				y={plotHeight - barHeight}
 				width={barWidth}

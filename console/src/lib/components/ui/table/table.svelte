@@ -29,7 +29,7 @@
 
 <div
 	data-slot="table-container"
-	class="overflow-x-auto rounded-card border border-border bg-surface"
+	class="overflow-x-auto rounded-card border-2 border-border bg-surface shadow-hard"
 >
 	<table
 		bind:this={ref}

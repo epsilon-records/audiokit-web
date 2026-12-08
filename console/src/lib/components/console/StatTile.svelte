@@ -16,7 +16,7 @@
 
 <div
 	class={cn(
-		'flex min-w-0 flex-col gap-2 rounded-card border border-border bg-surface px-[18px] py-4',
+		'flex min-w-0 flex-col gap-2 rounded-card border-2 border-border bg-surface px-[18px] py-4 shadow-hard',
 		tone === 'warn' && 'border-warn/45'
 	)}
 >

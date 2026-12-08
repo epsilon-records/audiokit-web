@@ -12,7 +12,7 @@
 			tone: {
 				ok: 'text-ok before:bg-ok',
 				warn: 'text-warn before:bg-warn',
-				accent: 'text-accent before:bg-accent',
+				accent: 'text-foreground before:bg-accent',
 				muted: 'text-faint before:bg-faint'
 			}
 		},

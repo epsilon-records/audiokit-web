@@ -32,7 +32,7 @@
 				<span class="min-w-0 truncate font-mono text-foreground">{row.operation}</span>
 				<div class="max-stack:col-span-2 max-stack:row-start-2">
 					<div
-						class="h-2 overflow-hidden rounded-full border border-border bg-surface-2"
+						class="h-2 overflow-hidden rounded-full border-2 border-border bg-surface-2"
 						role="progressbar"
 						aria-label="{row.operation} share of jobs"
 						aria-valuemin={0}

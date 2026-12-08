@@ -50,9 +50,11 @@
 		<output for="{id}-zoom" class="font-mono text-[13px] text-muted">{zoom}×</output>
 	</div>
 	<!-- The scroll area is a labelled, focusable region so a keyboard can pan a zoomed waveform. -->
+	<!-- A dark island (app.css), like a code panel: the amber waveform reads on the dark ground in
+	     both themes. On a light ground the amber is a fill, never a line (shared 0114). -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
-		class="overflow-x-auto rounded-control border border-border bg-surface"
+		class="dark-island overflow-x-auto rounded-control border-2 border-border bg-surface"
 		role="region"
 		aria-label="{label}, scrollable"
 		tabindex="0"
