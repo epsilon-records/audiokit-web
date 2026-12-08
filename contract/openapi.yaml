@@ -30,6 +30,10 @@ tags:
     description: Liveness, capabilities and this contract.
   - name: Jobs
     description: Submit, inspect and cancel jobs.
+  - name: Files
+    description: |
+      Files stored with AudioKit: upload an input, download a result, delete either. Planned
+      marked `x-planned`: not served yet, and off in production until it is switched on.
   - name: Admin
     description: Client key sync for the billing service. Needs its own token.
 
@@ -468,6 +472,189 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/files:
+    post:
+      tags: [Files]
+      operationId: createFile
+      x-planned: true
+      summary: Start an upload
+      description: |
+        **Planned, off in production by default.** Not served until stored files ship
+        Until then `/v1/files...` answers `404 not_found`; once the
+        code ships but the feature is off, it answers `501 files_unavailable`.
+
+        Declares a file and returns where to PUT its bytes. AudioKit never receives the bytes
+        itself: `upload` is a signed PUT URL to AudioKit's own storage, like an `OutputTarget`
+        in the other direction. After the PUT, call `POST /v1/files/{provider_file_id}/complete`.
+        The sha256 you declare here is enforced: the storage rejects a body that doesn't match
+        it, and the worker checks it again when a job reads the file (`input_hash_mismatch`).
+
+        `file_id` is yours and doubles as the idempotency key, scoped to your client like
+        `job_id`. Resubmitting the same request returns the existing file with `200` (and a
+        fresh `upload` while it is still `pending`); the same `file_id` with a different request
+        is a `409`.
+
+        An uploaded file is deleted 24 hours after this call whether or not a job used it, and
+        you can delete it sooner with `DELETE /v1/files/{provider_file_id}`. A file that is
+        never completed is deleted at the same time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateFileRequest" }
+            examples:
+              master:
+                summary: Declare a 48 MB WAV
+                value:
+                  file_id: file-0193
+                  filename: master.wav
+                  size_bytes: 48000000
+                  sha256: 837d2e9c0f1a4b5c6d7e8f9012a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5
+      responses:
+        "201":
+          description: A new file was recorded as `pending`; PUT its bytes to `upload`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        "200":
+          description: The same request was already made; this is that file.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`idempotency_conflict`: this `file_id` was already used with a different request."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: "`file_too_large`: `size_bytes` is over the instance's input limit (2 GiB by default). `storage_quota_exceeded`: your stored files would pass the account's cap (20 GB by default)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`invalid_request`: the body is invalid."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "501": { $ref: "#/components/responses/FilesUnavailable" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/files/{provider_file_id}:
+    parameters:
+      - $ref: "#/components/parameters/ProviderFileId"
+    get:
+      tags: [Files]
+      operationId: getFile
+      x-planned: true
+      summary: A stored file's state
+      description: |
+        **Planned, off in production by default.** `pending` until the upload is completed, then
+        `ready`. A deleted or expired file, and any file that isn't your client's, is a `404`.
+      responses:
+        "200":
+          description: The file. `upload` is never included here.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/FileNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "501": { $ref: "#/components/responses/FilesUnavailable" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      tags: [Files]
+      operationId: deleteFile
+      x-planned: true
+      summary: Delete a stored file now
+      description: |
+        **Planned, off in production by default.** Deletes the bytes and the record at once.
+        An input that a `queued` or `running` job is reading is `409 file_in_use`: cancel the
+        job first. An output, and an input no unfinished job uses, can always be deleted. Jobs
+        keep their own record (90 days) but a deleted output is gone for good: its download
+        answers `404`.
+      responses:
+        "204":
+          description: Deleted.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/FileNotFound" }
+        "409":
+          description: "`file_in_use`: an unfinished job is reading this input."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "501": { $ref: "#/components/responses/FilesUnavailable" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/files/{provider_file_id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/ProviderFileId"
+    post:
+      tags: [Files]
+      operationId: completeFile
+      x-planned: true
+      summary: Finish an upload
+      description: |
+        **Planned, off in production by default.** Call it after the PUT. AudioKit checks that
+        the stored object has the declared size and sha256, then marks the file `ready`. Calling
+        it again on a `ready` file returns the file.
+
+        A mismatch deletes the stored bytes and the record (`422 file_hash_mismatch`): start
+        over with a new `POST /v1/files`, which may reuse the same `file_id`.
+      responses:
+        "200":
+          description: The file is `ready`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/FileNotFound" }
+        "409":
+          description: "`file_not_ready`: no bytes were uploaded yet. PUT them and call this again."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`file_hash_mismatch`: the stored size or sha256 differs from what was declared."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "501": { $ref: "#/components/responses/FilesUnavailable" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/files/{provider_file_id}/download:
+    parameters:
+      - $ref: "#/components/parameters/ProviderFileId"
+    get:
+      tags: [Files]
+      operationId: getFileDownload
+      x-planned: true
+      summary: A short-lived link to download a stored file
+      description: |
+        **Planned, off in production by default.** Returns a signed GET URL valid for 15
+        minutes; the bytes come straight from AudioKit's storage, not through the API. Send no
+        `Authorization` header to that URL. Works for a `ready` input or output until it is
+        deleted or expires. Download your results before `expires_at`.
+      responses:
+        "200":
+          description: The download link.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileDownload" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/FileNotFound" }
+        "409":
+          description: "`file_not_ready`: the upload isn't completed."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "501": { $ref: "#/components/responses/FilesUnavailable" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
 webhooks:
   jobFinished:
     post:
@@ -530,6 +717,13 @@ components:
       description: The job ID AudioKit returned. Anything that isn't one of your jobs is a `404`.
       schema: { type: string, format: uuid }
 
+    ProviderFileId:
+      name: provider_file_id
+      in: path
+      required: true
+      description: The file ID AudioKit returned. Anything that isn't one of your files is a `404`.
+      schema: { type: string, format: uuid }
+
   responses:
     Unauthorized:
       description: "`unauthorized`: missing or unknown API key."
@@ -538,6 +732,18 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: "`not_found`: no such job for this client."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    FileNotFound:
+      description: |
+        `not_found`: no such file for this client. A deleted file, an expired one and another
+        client's file all answer the same way.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    FilesUnavailable:
+      description: "`files_unavailable`: stored files are switched off on this instance."
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -589,6 +795,12 @@ components:
         operations:
           type: array
           items: { $ref: "#/components/schemas/Capability" }
+        stored_files:
+          type: boolean
+          description: |
+            Planned: not returned yet. Once it is, `true` means this instance accepts
+            `/v1/files` and `store_outputs`; `false` or absent means stored files are off here.
+            Off in production until it is switched on.
 
     Capability:
       type: object
@@ -641,6 +853,19 @@ components:
             - job_allowance_exhausted
           deprecated: true
           description: No longer returned. Out-of-credit jobs return 402 insufficient_credits.
+        - enum:
+            - files_unavailable
+            - file_too_large
+            - storage_quota_exceeded
+            - file_not_ready
+            - file_in_use
+            - file_hash_mismatch
+          description: |
+            Planned for stored files and not returned yet: `files_unavailable`
+            (501, stored files are off on this instance), `file_too_large` (413),
+            `storage_quota_exceeded` (413, the account's stored-bytes cap), `file_not_ready` (409, the upload isn't completed), `file_in_use` (409, an
+            unfinished job reads the input) and `file_hash_mismatch` (422, the stored bytes
+            don't match the declared size or sha256). They join the live list when the code ships.
         - type: string
 
     ClientErased:
@@ -790,9 +1015,21 @@ components:
           description: Settings for the operation; see the matching `*Params` schema. Unknown keys are rejected.
         outputs:
           type: object
-          description: An upload target for each output the operation writes, and no others.
+          description: |
+            An upload target for each output the operation writes, and no others. Leave it out,
+            and set `store_outputs`, to keep the outputs with AudioKit instead.
           propertyNames: { $ref: "#/components/schemas/OutputName" }
           additionalProperties: { $ref: "#/components/schemas/OutputTarget" }
+        store_outputs:
+          type: boolean
+          default: false
+          description: |
+            Planned, off in production by default. Keep this job's outputs with
+            AudioKit instead of uploading them to your own links: the result then names each as
+            a stored file (`provider_file_id`, `expires_at`) and they're deleted 7 days after the
+            job finishes. Only for operations that write files, and not together with `outputs`;
+            a request that gives neither still fails with `invalid_request`. All the outputs are
+            stored, or none: you can't mix stored and linked outputs in one job.
         webhook: { $ref: "#/components/schemas/WebhookTarget" }
         authorization: { $ref: "#/components/schemas/AuthorizationRef" }
       allOf:
@@ -806,41 +1043,66 @@ components:
           then: { properties: { params: { anyOf: [{ type: "null" }, { $ref: "#/components/schemas/TempoParams" }] } } }
         - if: { properties: { operation: { const: transcode } } }
           then:
-            required: [params, outputs]
+            required: [params]
             properties:
               params: { $ref: "#/components/schemas/TranscodeParams" }
               outputs: { required: [audio] }
         - if: { properties: { operation: { const: preview } } }
           then:
-            required: [outputs]
             properties:
               params: { anyOf: [{ type: "null" }, { $ref: "#/components/schemas/PreviewParams" }] }
               outputs: { required: [audio] }
         - if: { properties: { operation: { const: normalize } } }
           then:
-            required: [params, outputs]
+            required: [params]
             properties:
               params: { $ref: "#/components/schemas/NormalizeParams" }
               outputs: { required: [audio] }
         - if: { properties: { operation: { const: stems } } }
           then:
-            required: [outputs]
             properties:
               params: { anyOf: [{ type: "null" }, { $ref: "#/components/schemas/StemsParams" }] }
               outputs: { required: [vocals, drums, bass, other] }
+        # Where the outputs go: your links (`outputs`, as always) or AudioKit's storage
+        # (`store_outputs`, planned). Exactly one, for an operation that writes files.
+        - if: { properties: { operation: { enum: [transcode, preview, normalize, stems] } } }
+          then:
+            if: { properties: { store_outputs: { const: true } }, required: [store_outputs] }
+            then: { not: { required: [outputs] } }
+            else: { required: [outputs] }
         - if: { properties: { operation: { enum: [probe, loudness, waveform, tempo, key, fingerprint, analyze, tags] } } }
-          then: { properties: { outputs: { maxProperties: 0 } } }
+          then:
+            properties: { outputs: { maxProperties: 0 } }
+            not: { required: [store_outputs] }
 
     InputFile:
       type: object
-      required: [url, sha256]
+      description: |
+        The job's input: either a signed link (`url` and `sha256`, as always) or a file already
+        stored with AudioKit (`provider_file_id`, planned and off in production by default).
+        Give one or the other; both is `invalid_request`.
+      allOf:
+        - if: { required: [provider_file_id] }
+          then: { not: { required: [url] } }
+          else: { required: [url, sha256] }
       properties:
+        provider_file_id:
+          type: string
+          format: uuid
+          description: |
+            A `ready` file from `POST /v1/files`, or an output a job stored, belonging to your
+            client. The sha256 declared at upload is the job's `provenance.input_sha256`. A file
+            that isn't ready is `409 file_not_ready`; one that isn't yours, was deleted or has
+            expired is `404 not_found`. Reading it does not extend its 24 hours.
         url:
           allOf: [{ $ref: "#/components/schemas/HttpsUrl" }]
           description: Signed GET URL. AudioKit downloads it once and never stores it.
         sha256:
           allOf: [{ $ref: "#/components/schemas/Sha256" }]
-          description: The file's sha256. The job fails with `input_hash_mismatch` if the download differs.
+          description: |
+            The file's sha256. The job fails with `input_hash_mismatch` if the download differs.
+            With `provider_file_id` it is optional; if given, it must equal the stored file's
+            sha256 or the request is `invalid_request`.
         filename:
           type: [string, "null"]
           description: Original filename, used only as a format hint. `null` is the same as leaving it out.
@@ -1001,6 +1263,94 @@ components:
           else: { not: { required: [bitrate_kbps] } }
         - if: { properties: { format: { const: mp3 } } }
           then: { properties: { sample_rate: { maximum: 48000 } } }
+
+    # --- Files (planned) ------------------------------------------------------------------
+
+    FileId:
+      type: string
+      pattern: "^[!-~]{1,200}$"
+      description: Yours, and the idempotency key. 1–200 printable ASCII characters, no spaces.
+
+    CreateFileRequest:
+      type: object
+      additionalProperties: false
+      required: [file_id, size_bytes, sha256]
+      properties:
+        file_id: { $ref: "#/components/schemas/FileId" }
+        filename:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 255
+          description: Original filename, a format hint and the name a download suggests. `null` is the same as leaving it out.
+        size_bytes: { type: integer, minimum: 1, description: The exact size of the bytes you will PUT. }
+        sha256:
+          allOf: [{ $ref: "#/components/schemas/Sha256" }]
+          description: The sha256 of those bytes. The storage rejects a PUT that differs.
+
+    FileKind:
+      type: string
+      enum: [input, output]
+      description: "`input` was uploaded by you; `output` was written by a job run with `store_outputs`."
+
+    FileStatus:
+      type: string
+      enum: [pending, ready]
+      description: "`pending`: waiting for the upload to be completed. `ready`: usable and downloadable. New states may be added."
+
+    UploadTarget:
+      type: object
+      additionalProperties: false
+      required: [method, url, expires_at]
+      description: |
+        Where to PUT the bytes: a signed URL, plus the headers its signature requires (the sha256
+        checksum header among them). Send the body exactly as declared. Valid for one hour; a
+        repeated `POST /v1/files` with the same request issues a fresh one.
+      properties:
+        method: { const: PUT }
+        url: { $ref: "#/components/schemas/HttpsUrl" }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+        expires_at: { type: string, format: date-time }
+
+    File:
+      type: object
+      additionalProperties: false
+      required: [provider_file_id, kind, status, size_bytes, sha256, created_at, expires_at]
+      description: |
+        A file stored with AudioKit, in one account only. An input expires 24 hours after it was
+        created, an output 7 days after its job finished; at `expires_at` it is deleted and
+        answers `404`.
+      properties:
+        provider_file_id: { type: string, format: uuid }
+        file_id: { type: string, description: Your `file_id`. Inputs only. }
+        kind: { $ref: "#/components/schemas/FileKind" }
+        status: { $ref: "#/components/schemas/FileStatus" }
+        filename: { type: [string, "null"] }
+        content_type: { type: [string, "null"], description: "For an output, the audio type it was written as (as in the job's result)." }
+        size_bytes: { type: integer, minimum: 1 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        provider_job_id: { type: string, format: uuid, description: The job that wrote it. Outputs only. }
+        output_name:
+          allOf: [{ $ref: "#/components/schemas/OutputName" }]
+          description: Which output of that job it is. Outputs only.
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        upload:
+          allOf: [{ $ref: "#/components/schemas/UploadTarget" }]
+          description: Only in the answer to `POST /v1/files`, while the file is `pending`.
+
+    FileDownload:
+      type: object
+      additionalProperties: false
+      required: [url, expires_at, size_bytes, sha256]
+      properties:
+        url: { $ref: "#/components/schemas/HttpsUrl" }
+        expires_at: { type: string, format: date-time, description: When the link stops working (15 minutes from now, never later than the file's own `expires_at`). }
+        filename: { type: [string, "null"] }
+        content_type: { type: [string, "null"] }
+        size_bytes: { type: integer, minimum: 1 }
+        sha256: { $ref: "#/components/schemas/Sha256", description: Re-hash what you downloaded and compare. }
 
     # --- Jobs -----------------------------------------------------------------------------
 
@@ -1311,6 +1661,14 @@ components:
         bitrate_kbps: { type: integer, description: MP3 and AAC. }
         sha256: { $ref: "#/components/schemas/Sha256" }
         size_bytes: { type: integer }
+        provider_file_id:
+          type: string
+          format: uuid
+          description: "Planned. Present when the job ran with `store_outputs`: download it with `GET /v1/files/{provider_file_id}/download`."
+        expires_at:
+          type: string
+          format: date-time
+          description: "Planned. With `provider_file_id`: when the stored output is deleted (7 days after the job finished)."
       oneOf:
         - required: [bit_depth]
         - required: [bitrate_kbps]
@@ -1408,6 +1766,14 @@ components:
       properties:
         sha256: { $ref: "#/components/schemas/Sha256" }
         size_bytes: { type: integer, minimum: 1 }
+        provider_file_id:
+          type: string
+          format: uuid
+          description: Planned. Present when the job ran with `store_outputs`.
+        expires_at:
+          type: string
+          format: date-time
+          description: "Planned. With `provider_file_id`: when the stored stem is deleted (7 days after the job finished)."
         format: { type: string, examples: [wav] }
         content_type: { type: string, examples: [audio/wav] }
         sample_rate: { type: integer }
