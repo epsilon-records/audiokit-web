@@ -14,7 +14,7 @@
 	bind:this={ref}
 	data-slot="table-row"
 	class={cn(
-		'border-t border-border [thead_&]:border-t-0 [tbody_&]:hover:bg-foreground/[0.02]',
+		'border-t-2 border-border [thead_&]:border-t-0 [tbody_&]:hover:bg-foreground/[0.02]',
 		className
 	)}
 	{...restProps}

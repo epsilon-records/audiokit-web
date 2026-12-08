@@ -18,15 +18,15 @@
 	let { tone = 'info', role = 'status', class: className, children }: Props = $props();
 
 	const tones = {
-		info: 'border-accent/35 bg-accent-soft',
-		ok: 'border-ok/40 bg-ok/8',
-		warn: 'border-warn/40 bg-warn/10'
+		info: 'border-border bg-accent-soft',
+		ok: 'border-border bg-ok/12',
+		warn: 'border-border bg-warn/12'
 	};
 </script>
 
 <div
 	class={cn(
-		'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border px-4 py-2.5 text-[14px] text-soft [&_strong]:text-foreground',
+		'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border-2 px-4 py-2.5 text-[14px] text-soft [&_strong]:text-foreground',
 		tones[tone],
 		className
 	)}

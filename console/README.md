@@ -31,12 +31,16 @@ and the build need no service.
   `src/lib/utils.ts`. Tailwind's Preflight is in `src/console.css`, which only the console shell
   and the sign-in screens import: the public pages keep `site.css` on browser defaults, and
   `tests-build/preflight.test.ts` checks that no prerendered page loads it.
-- **Theme:** dark by default, light when the system asks for it, or the visitor's pick (System,
-  Light, Dark) stored in `localStorage` as `ak-theme`. `static/theme-init.js` sets `data-theme`
-  on `<html>` before first paint; `src/lib/theme.ts` and `ThemeToggle.svelte` change it after.
-  Code panels stay dark in both themes. The stored pick is pending knowledge#131 Q7; `theme.ts`
-  says how to drop it.
-- **Fonts:** Space Grotesk and JetBrains Mono, self-hosted from `static/fonts/` (shared 0039).
+- **Look:** the neobrutalism look of the shared canon (shared 0113, 0114): a ground tinted from
+  the amber, white panels, 2 px black borders, 4 px hard shadows (`shadow-hard`), 5 px corners.
+  The amber is a fill under black ink, never text or a line, outside a dark island; links take the
+  text colour and an underline; a button moves into its shadow on hover.
+- **Theme:** light for every visitor until they pick Dark or System on the theme switch. Only
+  those two picks are stored, in `localStorage` as `ak-theme`; picking Light removes it.
+  `static/theme-init.js` sets `data-theme` on `<html>` to `light` or `dark` before first paint
+  (it resolves System); `src/lib/theme.ts` and `ThemeToggle.svelte` change it after. Code panels
+  and the waveform stay dark in both themes (the dark islands in `app.css`).
+- **Fonts:** Space Grotesk and JetBrains Mono, self-hosted from `static/fonts/` (shared 0114).
   Nothing is loaded from Google Fonts.
 - **Route groups:** `(site)` holds the public, prerendered pages with the marketing header and
   footer; `(app)` is the signed-in shell. See "Public pages" below.

@@ -25,7 +25,7 @@
 	onclick={copy}
 >
 	<span
-		class="rounded-[4px] border border-input px-2.5 py-1 group-hover:border-accent group-hover:text-accent group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent"
+		class="rounded-control border-2 border-input px-2.5 py-1 group-hover:border-foreground group-hover:text-foreground group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-foreground"
 	>
 		{state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
 	</span>

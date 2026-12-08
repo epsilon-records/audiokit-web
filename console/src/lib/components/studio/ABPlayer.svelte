@@ -75,7 +75,7 @@
 </script>
 
 <div
-	class="flex flex-col gap-3 rounded-control border border-border bg-surface text-foreground p-3.5"
+	class="flex flex-col gap-3 rounded-control border-2 border-border bg-surface text-foreground p-3.5"
 >
 	<p class="text-[14px] font-bold">Compare {fileName}</p>
 	<audio bind:this={a} src={originalUrl} preload="none" onended={() => ended('a')}></audio>
@@ -84,7 +84,7 @@
 		<button
 			type="button"
 			onclick={toggle}
-			class="min-h-11 rounded-control border border-input px-4 text-[14px] hover:border-accent"
+			class="min-h-11 rounded-control border-2 border-input px-4 text-[14px] hover:border-foreground"
 			aria-pressed={playing}
 		>
 			{playing ? 'Pause' : 'Play'}
@@ -94,7 +94,7 @@
 				type="button"
 				onclick={() => choose('a')}
 				aria-pressed={side === 'a'}
-				class="min-h-11 rounded-control border px-4 text-[14px] aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)] border-input"
+				class="min-h-11 rounded-control border-2 px-4 text-[14px] aria-pressed:border-border-strong aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)] border-input"
 			>
 				A: original
 			</button>
@@ -102,7 +102,7 @@
 				type="button"
 				onclick={() => choose('b')}
 				aria-pressed={side === 'b'}
-				class="min-h-11 rounded-control border px-4 text-[14px] aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)] border-input"
+				class="min-h-11 rounded-control border-2 px-4 text-[14px] aria-pressed:border-border-strong aria-pressed:bg-accent aria-pressed:text-[var(--on-accent)] border-input"
 			>
 				B: normalized
 			</button>

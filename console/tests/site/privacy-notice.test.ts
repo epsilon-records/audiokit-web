@@ -80,10 +80,10 @@ test('the theme choice it describes matches the code, on the public pages too (A
 	assert.ok(!text.includes(key), 'notice omits the internal theme storage key');
 	assert.ok(
 		text.includes(
-			'If you choose Light or Dark on audiokit.ai, your browser remembers that choice on this device. Choosing System clears the saved choice and follows your device’s appearance settings.'
+			'Pages on audiokit.ai are light until you choose otherwise. If you choose Dark or System, your browser remembers that choice on this device. Choosing Light clears the saved choice.'
 		)
 	);
-	assert.match(theme, /if \(choice === 'system'\) storage\?\.removeItem\(THEME_STORAGE_KEY\)/);
+	assert.match(theme, /if \(choice === 'light'\) storage\?\.removeItem\(THEME_STORAGE_KEY\)/);
 	// The switch the notice describes is in the public footer.
 	assert.match(read('src/lib/components/SiteFooter.svelte'), /<ThemeToggle \/>/);
 });

@@ -125,7 +125,7 @@
 	<div class="flex flex-col gap-2">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<pre
-			class="max-h-40 overflow-auto rounded-control border border-border bg-surface p-3 font-mono text-[13px] text-foreground break-all whitespace-pre-wrap"
+			class="max-h-40 overflow-auto rounded-control border-2 border-border bg-surface p-3 font-mono text-[13px] text-foreground break-all whitespace-pre-wrap"
 			tabindex="0">{value}</pre>
 		<div class="flex flex-wrap items-center gap-3">
 			<CopyButton {value} label="Copy fingerprint" />
@@ -212,7 +212,7 @@
 		{@render tagGroup('Mood', tags.mood)}
 		{@render tagGroup('Vocals', tags.vocals)}
 	{:else if kind === 'analyze' && loud && tempo && key && print && tags}
-		<div class="flex flex-col gap-6 rounded-card border border-border bg-surface px-[18px] py-4">
+		<div class="flex flex-col gap-6 rounded-card border-2 border-border bg-surface px-[18px] py-4">
 			<div class="flex flex-col gap-2">
 				<h4 class="text-[15px] font-bold">Loudness</h4>
 				<FactList facts={loudnessFacts(loud)} />

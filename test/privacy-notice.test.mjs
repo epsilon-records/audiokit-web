@@ -114,7 +114,8 @@ test("the theme choice it describes matches the code (AudioKit decision 0079)", 
   const theme = await read("console/src/lib/theme.ts");
   const key = /THEME_STORAGE_KEY = '([^']+)'/.exec(theme)[1];
   assert.ok(text.includes(key), `notice names the ${key} storage key`);
-  assert.match(text, /saved only when you pick a theme, is used for nothing else, and is removed when you pick System again/);
-  // System removes the key, so nothing stays stored once the visitor goes back to the default.
-  assert.match(theme, /if \(choice === 'system'\) storage\?\.removeItem\(THEME_STORAGE_KEY\)/);
+  assert.match(text, /saved only when you pick one of them, is used for nothing else, and is removed when you pick Light again/);
+  // Light is the default (shared 0114) and removes the key, so nothing stays stored once the
+  // visitor goes back to it.
+  assert.match(theme, /if \(choice === 'light'\) storage\?\.removeItem\(THEME_STORAGE_KEY\)/);
 });

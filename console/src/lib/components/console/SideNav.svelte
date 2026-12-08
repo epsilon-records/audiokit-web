@@ -27,7 +27,7 @@
 		return href === '/settings' ? path.startsWith('/settings') : path === href;
 	}
 
-	const outLink = 'inline-flex min-h-11 items-center hover:text-accent';
+	const outLink = 'inline-flex min-h-11 items-center hover:text-foreground';
 </script>
 
 <nav aria-label="Console">
@@ -35,7 +35,7 @@
 		{#each items as item (item.href)}
 			<li>
 				<a
-					class="flex min-h-11 items-center rounded-r-control border-l-2 border-transparent px-3.5 text-[15px] text-soft hover:bg-surface hover:text-foreground aria-[current=page]:border-accent aria-[current=page]:bg-surface aria-[current=page]:text-foreground"
+					class="flex min-h-11 items-center rounded-control border-2 border-transparent px-3.5 text-[15px] text-soft hover:bg-surface hover:text-foreground aria-[current=page]:border-border aria-[current=page]:bg-accent aria-[current=page]:text-on-accent aria-[current=page]:hover:text-on-accent"
 					href={item.href}
 					aria-current={isActive(item.href) ? 'page' : undefined}
 				>
@@ -46,7 +46,7 @@
 	</ul>
 </nav>
 
-<div class="mt-auto flex flex-col gap-1 border-t border-border pt-4 text-[14px] text-faint">
+<div class="mt-auto flex flex-col gap-1 border-t-2 border-border pt-4 text-[14px] text-faint">
 	<a class={outLink} href="https://audiokit.ai/docs/" data-sveltekit-reload>Docs ↗</a>
 	<a class={outLink} href="https://audiokit.ai/">Marketing site ↗</a>
 	<a class={outLink} href="https://audiokit.ai/privacy/" data-sveltekit-reload>Privacy ↗</a>

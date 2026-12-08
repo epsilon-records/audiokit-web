@@ -17,7 +17,7 @@
 		{sideOffset}
 		data-slot="tooltip-content"
 		class={cn(
-			'z-50 max-w-[260px] rounded-control border border-line-strong bg-surface px-3 py-2 text-[13px] text-foreground shadow-[0_18px_40px_-24px_#000]',
+			'z-50 max-w-[260px] rounded-control border-2 border-line-strong bg-surface px-3 py-2 text-[13px] text-foreground shadow-hard',
 			className
 		)}
 		{...restProps}

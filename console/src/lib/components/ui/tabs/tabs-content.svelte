@@ -12,6 +12,9 @@
 <TabsPrimitive.Content
 	bind:ref
 	data-slot="tabs-content"
-	class={cn('pt-4 outline-none focus-visible:outline-2 focus-visible:outline-accent', className)}
+	class={cn(
+		'pt-4 outline-none focus-visible:outline-2 focus-visible:outline-foreground',
+		className
+	)}
 	{...restProps}
 />

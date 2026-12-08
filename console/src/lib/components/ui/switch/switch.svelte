@@ -28,7 +28,7 @@
 	/>
 	<span
 		aria-hidden="true"
-		class="pointer-events-none col-start-1 row-start-1 h-6 w-11 self-center rounded-full border border-input bg-surface-2 peer-checked:border-accent peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50"
+		class="pointer-events-none col-start-1 row-start-1 h-6 w-11 self-center rounded-full border-2 border-input bg-surface-2 peer-checked:border-border-strong peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50"
 	></span>
 	<span
 		aria-hidden="true"

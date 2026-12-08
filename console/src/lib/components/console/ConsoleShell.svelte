@@ -70,7 +70,7 @@
 	<aside
 		id="console-nav"
 		class={[
-			'flex flex-col gap-6 border-r border-border bg-band px-3 pt-5 pb-6',
+			'flex flex-col gap-6 border-r-2 border-border bg-band px-3 pt-5 pb-6',
 			'max-nav:fixed max-nav:inset-y-0 max-nav:left-0 max-nav:z-40 max-nav:w-[min(280px,84vw)] max-nav:overflow-y-auto max-nav:border-line-strong max-nav:transition-transform max-nav:duration-150 motion-reduce:transition-none',
 			drawerOpen
 				? 'max-nav:visible max-nav:translate-x-0'
