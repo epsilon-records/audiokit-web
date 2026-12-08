@@ -149,7 +149,9 @@ test.describe('axe', () => {
 	for (const scheme of ['dark', 'light'] as const) {
 		for (const path of PAGES) {
 			test(`${path} (${scheme})`, async ({ page }) => {
-				await page.emulateMedia({ colorScheme: scheme });
+				// Light is what every visitor gets; dark is their pick on the theme switch (shared 0114).
+				if (scheme === 'dark')
+					await page.addInitScript(() => localStorage.setItem('ak-theme', 'dark'));
 				await page.goto(path);
 				await page.waitForLoadState('networkidle');
 				await page.addScriptTag({ content: axeSource });

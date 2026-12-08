@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// EPSILON-169 PR 1: the theme is set before first paint, follows the system until the visitor
-// picks one, keeps code panels dark, and the fonts come from this origin only.
+// The theme is set before first paint: light for every visitor until they pick Dark or System on
+// the switch (shared 0114). Code panels stay dark, and the fonts come from this origin only.
 
 /** Records data-theme at the moment <body> is created, i.e. before anything can paint. */
 async function recordThemeAtBody(page: Page) {
@@ -28,24 +28,36 @@ async function signIn(page: Page, email: string) {
 	await expect(page.getByRole('heading', { name: 'Welcome to AudioKit' })).toBeVisible();
 }
 
-for (const scheme of ['dark', 'light'] as const) {
-	test(`follows a ${scheme} system before first paint`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: scheme });
+for (const system of ['dark', 'light'] as const) {
+	test(`is light before first paint on a ${system} system, until the visitor picks`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: system });
 		await recordThemeAtBody(page);
 		await page.goto('/login');
-		expect(await themeAtBody(page)).toBe(scheme);
-		await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+		expect(await themeAtBody(page)).toBe('light');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+		const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+		expect(bg).toBe('rgb(255, 242, 222)');
 	});
 }
 
-test('a stored pick wins over the system, before first paint', async ({ page }) => {
-	await page.emulateMedia({ colorScheme: 'dark' });
-	await page.addInitScript(() => localStorage.setItem('ak-theme', 'light'));
+test('a stored Dark wins over the system, before first paint', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.addInitScript(() => localStorage.setItem('ak-theme', 'dark'));
 	await recordThemeAtBody(page);
 	await page.goto('/login');
-	expect(await themeAtBody(page)).toBe('light');
+	expect(await themeAtBody(page)).toBe('dark');
 	const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-	expect(bg).toBe('rgb(244, 244, 242)');
+	expect(bg).toBe('rgb(23, 25, 29)');
+});
+
+test('a stored System follows the device, before first paint', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.addInitScript(() => localStorage.setItem('ak-theme', 'system'));
+	await recordThemeAtBody(page);
+	await page.goto('/login');
+	expect(await themeAtBody(page)).toBe('dark');
 });
 
 test('fonts are self-hosted: nothing is requested from another host', async ({ page }) => {
@@ -67,44 +79,51 @@ test('fonts are self-hosted: nothing is requested from another host', async ({ p
 test('the console toggle switches the theme, code panels stay dark, and the pick is kept', async ({
 	page
 }) => {
+	// A dark device: the page is light all the same until the visitor picks.
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await signIn(page, 'theme-e2e@example.test');
 	await page.goto('/dashboard');
 	await page.waitForLoadState('networkidle');
-	const system = page.getByRole('button', { name: 'Theme: System. Switch to Light' });
 	const light = page.getByRole('button', { name: 'Theme: Light. Switch to Dark' });
 	const dark = page.getByRole('button', { name: 'Theme: Dark. Switch to System' });
-	await expect(system).toHaveAttribute('title', 'Theme: System');
-	await expect(system).toHaveCSS('width', '44px');
-	await expect(system).toHaveCSS('height', '44px');
-	await expect(system.locator('svg')).toHaveAttribute('width', '18');
-	await system.click();
+	const system = page.getByRole('button', { name: 'Theme: System. Switch to Light' });
+	await expect(light).toHaveAttribute('title', 'Theme: Light');
+	await expect(light).toHaveCSS('width', '44px');
+	await expect(light).toHaveCSS('height', '44px');
+	await expect(light.locator('svg')).toHaveAttribute('width', '18');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	await expect(light).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('ak-theme'))).toBeNull();
 
-	// The page is paper; the code panel stays dark.
+	// The page is the amber-tinted ground; the code panel stays dark.
 	const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-	expect(bodyBg).toBe('rgb(244, 244, 242)');
+	expect(bodyBg).toBe('rgb(255, 242, 222)');
 	const code = page.locator('main pre').first();
 	const codeColor = await code.evaluate((el) => getComputedStyle(el).color);
-	expect(codeColor).toBe('rgb(213, 218, 224)');
+	expect(codeColor).toBe('rgb(244, 244, 242)');
 	const panelBg = await code.evaluate(
 		(el) => getComputedStyle(el.closest('.dark-island') as Element).backgroundColor
 	);
-	expect(panelBg).toBe('rgb(20, 23, 28)');
+	expect(panelBg).toBe('rgb(42, 46, 54)');
 
-	// Kept across a reload, then System hands it back to the system.
-	await page.reload();
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	await page.waitForLoadState('networkidle');
+	// Dark is kept across a reload.
 	await light.click();
 	await expect(dark).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await expect(page.locator('html')).toHaveAttribute('data-theme-choice', 'dark');
 	expect(await page.evaluate(() => localStorage.getItem('ak-theme'))).toBe('dark');
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	await page.waitForLoadState('networkidle');
+
+	// System is kept too and follows the device; Light clears the saved pick.
 	await dark.click();
 	await expect(system).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('data-theme-choice', 'system');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	expect(await page.evaluate(() => localStorage.getItem('ak-theme'))).toBe('system');
+	await system.click();
+	await expect(light).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	expect(await page.evaluate(() => localStorage.getItem('ak-theme'))).toBeNull();
 });
 

@@ -82,7 +82,9 @@ for (const scheme of ['dark', 'light'] as const) {
 			test(`${path}: 320 px, touch targets and axe`, async ({ page, context }) => {
 				if (SIGNED_IN.includes(path)) await signedIn(context);
 				await page.setViewportSize({ width: 320, height: 720 });
-				await page.emulateMedia({ colorScheme: scheme });
+				// Light is what every visitor gets; dark is their pick on the theme switch (shared 0114).
+				if (scheme === 'dark')
+					await page.addInitScript(() => localStorage.setItem('ak-theme', 'dark'));
 				await page.goto(path);
 				await page.waitForLoadState('networkidle');
 				await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
@@ -108,7 +110,9 @@ for (const scheme of ['dark', 'light'] as const) {
 
 		test(`desktop pages pass axe (${scheme})`, async ({ page, context }) => {
 			await signedIn(context);
-			await page.emulateMedia({ colorScheme: scheme });
+			// Light is what every visitor gets; dark is their pick on the theme switch (shared 0114).
+			if (scheme === 'dark')
+				await page.addInitScript(() => localStorage.setItem('ak-theme', 'dark'));
 			for (const path of SIGNED_IN) {
 				await page.goto(path);
 				await page.waitForLoadState('networkidle');
