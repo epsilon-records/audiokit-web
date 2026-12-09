@@ -31,9 +31,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
           PROBE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # The previous scheduled run's result is the memory: a red run followed by a red run.
+          # Only a scheduled run counts the streak; a manual run never opens the issue early.
+          previous=none
+          if [ "${EVENT_NAME}" = "schedule" ]; then
           previous="$(gh api "repos/${GH_REPO}/actions/workflows/uptime-probe.yml/runs?event=schedule&status=completed&per_page=1" --jq '.workflow_runs[0].conclusion // "none"' 2>/dev/null || echo none)"
+          fi
           echo "previous scheduled run: ${previous}"
           PROBE_PREVIOUS="${previous}" bash .github/uptime-probe/probe.sh

@@ -75,3 +75,9 @@ test("second failure with an issue already open: no second issue", async () => {
   assert.equal(r.status, 1);
   assert.equal(r.calls.filter((c) => c.startsWith("issue create")).length, 0);
 });
+
+test("workflow: only a scheduled run reads the previous result, so a manual run never counts the streak", () => {
+  const wf = readFileSync(new URL("../.github/workflows/uptime-probe.yml", import.meta.url), "utf8");
+  assert.match(wf, /EVENT_NAME: \$\{\{ github\.event_name \}\}/);
+  assert.match(wf, /previous=none\n\s+if \[ "\$\{EVENT_NAME\}" = "schedule" \]; then\n\s+previous="\$\(gh api/);
+});
