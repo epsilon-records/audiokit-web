@@ -16,6 +16,11 @@ info:
     in seconds. `GET /v1/health` is never limited, so a monitoring probe always reads the
     service's real state.
 
+    AudioKit is free to use and has no credits or balance to run out of. Fair-use limits keep it
+    that way: each account has a daily allowance of audio processing and of analysis jobs, and
+    AudioKit as a whole has a monthly limit on audio processing. A job over a limit is answered
+    `429 fair_use_exceeded`, which names the limit and when it resets, with `Retry-After`.
+
     Codes in `ApiErrorCode` and `JobErrorCode` are stable, but new ones may be added: treat a
     code you don't recognise as `internal`.
 
@@ -128,28 +133,35 @@ paths:
         job. The limit is a guard against a client looping on submissions, not an allowance:
         what a plan allows is settled by the billing service.
 
-        Every job is stored first, then billing holds its prepaid credits: the job's flat
-        cost, or the minimum of a per-minute operation (`stems`, `transcode`, `preview`,
-        `normalize`). Held, the job is `queued` and the answer is `202`. Refused, the job is
-        stored as `refused` and the answer is `402`: `insufficient_credits` without enough
-        credits, `no_active_plan` with no active plan behind the key. When billing doesn't
-        answer in time the job is `awaiting_credit` and the answer is still `202`: AudioKit
-        asks billing again until it answers, and the job then becomes `queued` or `refused`
-        (with a `job.refused` webhook), or, if billing never answers, `failed` with
-        `entitlement_unavailable`. A client with no plan behind it (an instance's own
-        clients, flagged plan-less) is queued at once and spends no credits.
+        Every job is stored first, then billing admits it against the fair-use limits. Admitted,
+        the job is `queued` and the answer is `202`. Refused, the job is stored as `refused`,
+        never runs, and the answer says why:
 
-        A per-minute operation is held again for its full cost once the worker has measured
-        the input, before the work starts; if the credits don't cover it the job fails with
-        `insufficient_credits` and nothing is charged. It is charged when it finishes on the
-        audio's length, never more than it held: the result's `duration_seconds`, or else the
-        input's measured length. A job that fails, is canceled or times out is not charged. A job
-        whose results were delivered is charged even if a cancel arrived late: a cancel is free
-        only when it comes before any result is delivered.
+        - `429 fair_use_exceeded`: the account or AudioKit as a whole reached a fair-use limit.
+          The body names the `limit` (`daily_heavy_minutes`, `daily_light_jobs` or
+          `monthly_global_heavy`), its size (`limit_value`), what was `used` and when it resets
+          (`resets_at`, UTC). `Retry-After` counts down to that reset. Minutes of audio count for
+          `stems`, `transcode`, `preview` and `normalize`; every other operation counts as one
+          job, and an `analyze` job is one job.
+        - `402 no_active_plan`: no active plan is behind the API key.
 
-        Resubmitting a `job_id` returns that job as it stands without asking billing again;
-        a refused one is answered with the same `402`, so after topping up submit the job
-        with a new `job_id`.
+        When billing doesn't answer in time the job is `awaiting_credit` and the answer is still
+        `202`: AudioKit asks billing again until it answers, and the job then becomes `queued` or
+        `refused` (with a `job.refused` webhook), or, if billing never answers, `failed` with
+        `entitlement_unavailable`. A client with no plan behind it (an instance's own clients,
+        flagged plan-less) is queued at once and no limit applies.
+
+        A per-minute operation (`stems`, `transcode`, `preview`, `normalize`) is checked again
+        for its full length once the worker has measured the input, before the work starts; if
+        the allowance doesn't cover it the job fails with `fair_use_exceeded` and counts for
+        nothing. It counts when it finishes, on the audio's length: the result's
+        `duration_seconds`, or else the input's measured length. A job that fails, is canceled or
+        times out doesn't count. A job whose results were delivered counts even if a cancel
+        arrived late: a cancel doesn't count only when it comes before any result is delivered.
+
+        Resubmitting a `job_id` returns that job as it stands without asking billing again; a
+        refused one is answered the same way, so once the limit has reset submit the job with a
+        new `job_id`.
       requestBody:
         required: true
         content:
@@ -228,7 +240,7 @@ paths:
       responses:
         "202":
           description: |
-            A new job was stored: `queued` once billing holds its credits, or `awaiting_credit`
+            A new job was stored: `queued` once billing admits it, or `awaiting_credit`
             while billing hasn't answered yet (it is asked again until it does). In the rare case
             billing rejects the call for good, it is `failed` with `entitlement_unavailable`.
           content:
@@ -242,13 +254,12 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402":
           description: |
-            Billing refused the job's credits. The job is stored as `refused` and never runs;
-            resubmitting this `job_id` gets the same answer, so submit again with a new one.
-            `insufficient_credits`: the account's prepaid credits don't cover the job's
-            admission cost (its flat cost, or the minimum of a per-minute operation). Wait
-            for next month's free credits.
-            `no_active_plan`: no active plan is behind this API key (no subscription, or the
-            account or key is inactive).
+            Billing refused the job. The job is stored as `refused` and never runs; resubmitting
+            this `job_id` gets the same answer, so submit again with a new one.
+            `no_active_plan`: no active plan is behind this API key (the account or key is
+            inactive, or billing doesn't know the client).
+            `insufficient_credits`: unused while AudioKit is free; kept so clients that switch on
+            it keep compiling.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -264,12 +275,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-        "429": { $ref: "#/components/responses/RateLimited" }
+        "429": { $ref: "#/components/responses/JobRefusedOrRateLimited" }
         "503":
           description: |
             `unavailable`: storage is unavailable; retry.
-            `entitlement_unavailable`: this instance has no billing service to hold the job's
-            credits, so the job wasn't stored. Send the same request again later. (When billing
+            `entitlement_unavailable`: this instance has no billing service to admit the job,
+            so the job wasn't stored. Send the same request again later. (When billing
             is only slow to answer, the job is accepted as `awaiting_credit` instead.)
           content:
             application/json:
@@ -294,7 +305,7 @@ paths:
 
         `plan_less` marks a client with no plan behind it (an internal or first-party key):
         its job submissions are never rate limited and its jobs are queued without asking
-        billing to hold credits. It does the same for a client created at runtime as listing the id in
+        billing to admit them. It does the same for a client created at runtime as listing the id in
         `AUDIOKIT_RATE_LIMIT_EXEMPT_CLIENTS` does for one known ahead of time, and the two
         work together. It takes effect on the client's next request, with no redeploy.
 
@@ -354,7 +365,7 @@ paths:
         What happens to work already accepted:
 
         - **Waiting jobs are canceled and running jobs are stopped.** A queued or
-          awaiting-credit job becomes `canceled` at once and never runs. A running job is asked to stop and its worker ends
+          `awaiting_credit` job becomes `canceled` at once and never runs. A running job is asked to stop and its worker ends
           it as `canceled` at its next check, which comes every 20 seconds or sooner; it does the same as
           `POST /v1/jobs/{id}/cancel`, so no more compute is spent on results that cannot be
           delivered. Their records stay (until the usual retention), but nothing can read them
@@ -455,7 +466,7 @@ paths:
       responses:
         "200":
           description: |
-            Canceled (it was queued or awaiting credit), or it had already finished or been
+            Canceled (it was queued or `awaiting_credit`), or it had already finished or been
             refused; the job is in its final state.
           content:
             application/json:
@@ -662,7 +673,7 @@ webhooks:
       description: |
         Sent to the job's `webhook.url` when it succeeds, fails or is canceled, and when billing
         refuses a job that was accepted as `awaiting_credit` (`job.refused`; a job refused at
-        submission was answered `402` and gets no webhook). Any 2xx response
+        submission was answered `402` or `429` and gets no webhook). Any 2xx response
         counts as delivered. Otherwise AudioKit retries after 10 s, 1 min, 5 min, 30 min, 2 h and
         6 h, then gives up; `GET /v1/jobs/{provider_job_id}` always has the final state.
         `event_id` is unique per event: drop ones you've seen.
@@ -765,6 +776,30 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
 
+    JobRefusedOrRateLimited:
+      description: |
+        Two different answers share this status; tell them apart by `error.code`.
+
+        `rate_limited`: too much traffic. Job submission is limited per API key. Read
+        `Retry-After`, wait, and send the same request: a refused submission is not a job.
+
+        `fair_use_exceeded`: the account or AudioKit as a whole reached a fair-use limit. The
+        job is stored as `refused` and never runs. `error.limit` names the limit,
+        `error.limit_value` its size, `error.used` what was already counted and
+        `error.resets_at` when it resets (UTC). `limit_value` and `used` are minutes of audio
+        for the `daily_heavy_minutes` and `monthly_global_heavy` limits and jobs for
+        `daily_light_jobs`. `Retry-After` is the seconds until `resets_at`. Resubmitting the
+        same `job_id` gets the same answer; after the reset, submit with a new `job_id`.
+      headers:
+        Retry-After:
+          description: |
+            Seconds until a request from here would be accepted again: the refill interval for
+            `rate_limited`, the time to `resets_at` for `fair_use_exceeded`.
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
   schemas:
     # --- Service --------------------------------------------------------------------------
 
@@ -829,11 +864,56 @@ components:
           properties:
             code: { $ref: "#/components/schemas/ApiErrorCode" }
             message: { type: string }
+            limit: { $ref: "#/components/schemas/FairUseLimit" }
+            limit_value: { $ref: "#/components/schemas/FairUseLimitValue" }
+            used: { $ref: "#/components/schemas/FairUseUsed" }
+            resets_at: { $ref: "#/components/schemas/FairUseResetsAt" }
+
+    FairUseLimit:
+      type: string
+      description: |
+        The fair-use limit a `fair_use_exceeded` refusal names; present only with that code.
+        New limits may be added.
+
+        - `daily_heavy_minutes`: this account's minutes of audio processing for the UTC day
+        - `daily_light_jobs`: this account's analysis jobs for the UTC day
+        - `monthly_global_heavy`: minutes of audio processing over all accounts for the UTC
+          month. `limit_value` is 0 while no monthly limit is set and audio processing is
+          closed.
+      anyOf:
+        - enum: [daily_heavy_minutes, daily_light_jobs, monthly_global_heavy]
+        - type: string
+
+    FairUseLimitValue:
+      type: number
+      minimum: 0
+      description: |
+        The size of the limit `limit` names: minutes for `daily_heavy_minutes` and
+        `monthly_global_heavy`, jobs for `daily_light_jobs`. Present only with
+        `fair_use_exceeded`.
+
+    FairUseUsed:
+      type: number
+      minimum: 0
+      description: |
+        What was already counted against the limit, in the unit of `limit_value`, not counting
+        the refused job. Present only with `fair_use_exceeded`.
+
+    FairUseResetsAt:
+      type: string
+      format: date-time
+      description: |
+        When the limit resets (UTC): the next midnight, or the first of the next month for
+        `monthly_global_heavy`. Present only with `fair_use_exceeded`.
 
     ApiErrorCode:
       description: |
         Why a request was refused. New codes may be added. `rate_limited` means over the limit
         for this API key or client address: wait for `Retry-After` and send the same request.
+        `fair_use_exceeded` means the account or AudioKit as a whole reached a fair-use limit:
+        `limit`, `limit_value`, `used` and `resets_at` say which and until when, and
+        `Retry-After` counts down to the reset. `insufficient_credits` is unused while AudioKit
+        is free.
       anyOf:
         - enum:
             - invalid_request
@@ -848,11 +928,12 @@ components:
             - insufficient_credits
             - no_active_plan
             - entitlement_unavailable
+            - fair_use_exceeded
         - enum:
             - stem_allowance_exhausted
             - job_allowance_exhausted
           deprecated: true
-          description: No longer returned. Out-of-credit jobs return 402 insufficient_credits.
+          description: No longer returned.
         - enum:
             - files_unavailable
             - file_too_large
@@ -903,7 +984,7 @@ components:
           default: false
           description: |
             The client has no plan behind it: its job submissions are never rate limited and its
-            jobs are queued without asking billing to hold credits. Replaced on every write, so
+            jobs are queued without asking billing to admit them. Replaced on every write, so
             leaving it out stores `false`.
 
     JobErrorCode:
@@ -925,13 +1006,16 @@ components:
         - `stems_unavailable`: the GPU stem service couldn't be reached
         - `stems_failed`: the GPU stem service reported a failure or an unusable result
         - `timeout`: encoding, or the GPU stem service, ran over 30 minutes
-        - `insufficient_credits`: the account's credits don't cover a per-minute job's full
-          cost, measured from the input before the work started (nothing is charged), or, on a
-          `refused` job, its minimum
+        - `fair_use_exceeded`: the account or AudioKit as a whole reached a fair-use limit,
+          on a `refused` job, or on a per-minute job whose audio length, measured from the input
+          before the work started, doesn't fit what is left. Nothing counts for it. `limit`,
+          `limit_value`, `used` and `resets_at` say which limit and until when
+        - `insufficient_credits`: unused while AudioKit is free; kept so clients that switch on
+          it keep compiling
         - `no_active_plan`: no active plan is behind the API key (on a `refused` job, or a
-          per-minute job whose key was revoked before its full cost was held)
-        - `entitlement_unavailable`: billing never answered about the job's credits, so it
-          didn't run; submit it again with a new `job_id`
+          per-minute job whose key was revoked before the job was admitted)
+        - `entitlement_unavailable`: billing never answered about the job, so it didn't run;
+          submit it again with a new `job_id`
         - `canceled`: the job was canceled while encoding
         - `internal`: AudioKit's fault; safe to resubmit with a new `job_id`
       anyOf:
@@ -954,6 +1038,7 @@ components:
             - insufficient_credits
             - no_active_plan
             - entitlement_unavailable
+            - fair_use_exceeded
             - canceled
             - internal
         - type: string
@@ -965,6 +1050,10 @@ components:
       properties:
         code: { $ref: "#/components/schemas/JobErrorCode" }
         message: { type: string }
+        limit: { $ref: "#/components/schemas/FairUseLimit" }
+        limit_value: { $ref: "#/components/schemas/FairUseLimitValue" }
+        used: { $ref: "#/components/schemas/FairUseUsed" }
+        resets_at: { $ref: "#/components/schemas/FairUseResetsAt" }
 
     # --- Requests -------------------------------------------------------------------------
 
@@ -1357,8 +1446,9 @@ components:
     JobStatus:
       type: string
       description: |
-        `awaiting_credit`: stored, waiting for billing to hold its credits; it becomes `queued`
-        or `refused`. `refused`: billing refused its credits, it never ran, and `error` says why.
+        `awaiting_credit`: stored, waiting for billing to admit it; it becomes `queued` or
+        `refused`. The name is kept for compatibility. `refused`: billing refused the job (a
+        fair-use limit, or no active plan), it never ran, and `error` says why.
         `succeeded`, `failed`, `canceled` and `refused` are final. New states may be added.
       enum: [awaiting_credit, queued, running, succeeded, failed, canceled, refused]
 
