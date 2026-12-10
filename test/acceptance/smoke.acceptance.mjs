@@ -211,7 +211,7 @@ async function submit(jobId, operation, { params, outputs } = {}) {
 function assertAccepted(r, what) {
   const verdict = classifySubmit(r);
   if (verdict.kind === "refused") {
-    assert.fail(`${what} was refused with 402 ${verdict.code}: nothing was queued. A new Free account holds 100 credits, so check the credit hold and the account's plan (message: ${r.body?.error?.message ?? ""})`);
+    assert.fail(`${what} was refused with ${r.status} ${verdict.code}: nothing was queued. For 402, check the account's plan; for 429 fair_use_exceeded, the account or the month has hit its fair-use limit and the error body names which (message: ${r.body?.error?.message ?? ""})`);
   }
   assert.equal(r.status, 202, `${what}: submit answered ${r.status}: ${r.text.slice(0, 200)}`);
   const job = r.body.job ?? r.body;
