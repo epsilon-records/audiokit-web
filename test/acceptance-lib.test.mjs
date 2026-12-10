@@ -118,6 +118,8 @@ test("the API's answers to a submit are told apart: accepted, replay, refused, r
   assert.equal(classifySubmit({ status: 401, body: { error: { code: "unauthorized" } } }).kind, "retry", "a new key may not have reached the API yet");
   assert.deepEqual(classifySubmit({ status: 503, body: { error: { code: "entitlement_unavailable" } }, retryAfter: 7 }), { kind: "retry", code: "entitlement_unavailable", wait_s: 7 });
   assert.equal(classifySubmit({ status: 429, body: null, retryAfter: 9999 }).wait_s, 30, "the wait is capped");
+  assert.deepEqual(classifySubmit({ status: 429, body: { error: { code: "fair_use_exceeded" } }, retryAfter: 3600 }), { kind: "refused", code: "fair_use_exceeded" }, "a fair-use refusal is final for its job_id");
+  assert.equal(classifySubmit({ status: 429, body: { error: { code: "rate_limited" } }, retryAfter: 3 }).kind, "retry");
   assert.equal(classifySubmit({ status: 409, body: { error: { code: "idempotency_conflict" } } }).kind, "error");
 });
 
