@@ -101,8 +101,9 @@ export const JOB_FINAL = new Set(["succeeded", "failed", "canceled", "refused"])
  * Reads the AudioKit API's answer to POST /v1/jobs.
  *  - accepted: 202, a new job, `queued` or `awaiting_credit` (billing has not answered yet).
  *  - replay: 200, the same job_id and request again.
- *  - refused: 402 `insufficient_credits` or `no_active_plan`; nothing was queued or run.
- *  - retry: 401 (the key may not be synced to the API yet), 429 and 503; `wait_s` is the advice.
+ *  - refused: 402 `insufficient_credits` or `no_active_plan`, or 429 `fair_use_exceeded` (the job is stored
+ *    as refused and a resend of the same job_id gets the same answer); nothing was queued or run.
+ *  - retry: 401 (the key may not be synced to the API yet), 429 `rate_limited` and 503; `wait_s` is the advice.
  *  - error: anything else.
  */
 export function classifySubmit(r) {
@@ -111,6 +112,7 @@ export function classifySubmit(r) {
   if (r.status === 202) return { kind: "accepted" };
   if (r.status === 200) return { kind: "replay" };
   if (r.status === 402) return { kind: "refused", code };
+  if (r.status === 429 && code === "fair_use_exceeded") return { kind: "refused", code };
   if (r.status === 401) return { kind: "retry", code, wait_s: 5 };
   if (r.status === 429 || r.status === 503) return { kind: "retry", code, wait_s: Math.min(Math.max(r.retryAfter ?? 5, 1), 30) };
   return { kind: "error", code };
