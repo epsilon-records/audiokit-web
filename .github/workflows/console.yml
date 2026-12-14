@@ -23,7 +23,7 @@ defaults:
 jobs:
   console:
     name: Install, check, build and test the console
-    runs-on: ubuntu-latest
+    runs-on: runnersio-4vcpu-ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 

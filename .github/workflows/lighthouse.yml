@@ -50,7 +50,7 @@ concurrency:
 
 jobs:
   lighthouse:
-    runs-on: ubuntu-latest
+    runs-on: runnersio-4vcpu-ubuntu-latest
     timeout-minutes: 20
     env:
       LHCI_VERSION: 0.16.1
